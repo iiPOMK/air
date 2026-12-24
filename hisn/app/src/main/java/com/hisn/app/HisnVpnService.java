@@ -134,9 +134,11 @@ public class HisnVpnService extends VpnService {
 
     private boolean startFiltering() {
         try {
+            // After every reboot Android must be asked again, even though consent was given once.
+            if (prepare(this) != null) return false; // consent was withdrawn
             if (filter == null) filter = new DomainFilter(getAssets().open("blocklist.txt"));
             tun = establish();
-            if (tun == null) return false; // the VPN permission was withdrawn
+            if (tun == null) return false;
             wake = Os.pipe();
         } catch (IOException | ErrnoException | RuntimeException e) {
             Log.e(TAG, "Could not start the VPN", e);
