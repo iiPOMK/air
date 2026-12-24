@@ -186,6 +186,7 @@ public class MainActivity extends Activity {
                 render();
             })
             .setNegativeButton(R.string.pledge_next, null)
+            .setCancelable(false) // a stray touch must not throw the typing away
             .create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> {
