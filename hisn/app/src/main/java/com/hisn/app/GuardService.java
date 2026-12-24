@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService;
 import android.content.Context;
 import android.graphics.PixelFormat;
 import android.media.AudioManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -19,13 +20,15 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Closes the app in which an adult site was opened and shows the reminder. While the fortress is
- * locked it also leaves the Android settings pages that would switch Hisn off. It looks at the
- * content of settings pages only.
+ * locked it also leaves the Android settings pages that would switch Hisn off. It reads the text of
+ * settings pages only; {@link ScreenScanner} looks at pictures.
  */
 public class GuardService extends AccessibilityService {
     private static final int REMINDER_SECONDS = 20;
     /** Time to close the offending tab without being sent out again; the site stays blocked. */
     private static final long GRACE_MS = 60_000;
+    /** The same for pictures, which nothing else hides in the meantime. */
+    private static final long SCAN_GRACE_MS = 10_000;
     private static final long STEP_MS = 400;
 
     private static volatile GuardService instance;
@@ -36,6 +39,7 @@ public class GuardService extends AccessibilityService {
     private int secondsLeft;
     private long quietUntil;
     private long lastLeave;
+    private ScreenScanner scanner;
 
     static boolean active() {
         return instance != null;
@@ -44,18 +48,23 @@ public class GuardService extends AccessibilityService {
     /** Returns false if the service is off, so that the caller can remind in another way. */
     static boolean onAttempt() {
         GuardService s = instance;
-        return s != null && s.handler.post(s::remind);
+        return s != null && s.handler.post(s::onSiteOpened);
     }
 
     @Override
     protected void onServiceConnected() {
         store = new Store(this);
         instance = this;
+        if (scanner == null && Build.VERSION.SDK_INT >= 30) {
+            // The model can be wrong, so this does not restart the wait.
+            scanner = new ScreenScanner(this, store, () -> handler.post(this::closeAndShow));
+        }
     }
 
     @Override
     public void onDestroy() {
         instance = null;
+        if (scanner != null) scanner.stop();
         closeReminder();
         super.onDestroy();
     }
@@ -63,9 +72,14 @@ public class GuardService extends AccessibilityService {
     @Override
     public void onInterrupt() {}
 
-    private void remind() {
-        if (reminder != null || SystemClock.elapsedRealtime() < quietUntil || inCall()) return;
+    private void onSiteOpened() {
+        if (reminder != null || SystemClock.elapsedRealtime() < quietUntil) return;
         store.attemptDuringWait();
+        closeAndShow();
+    }
+
+    private void closeAndShow() {
+        if (reminder != null || inCall()) return;
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null || !getPackageName().contentEquals(root.getPackageName())) {
             // Drop the page, leave the app, and only then cover the screen: "back" goes to
@@ -128,6 +142,7 @@ public class GuardService extends AccessibilityService {
         getSystemService(WindowManager.class).removeView(reminder);
         reminder = null;
         quietUntil = SystemClock.elapsedRealtime() + GRACE_MS;
+        if (scanner != null) scanner.pause(SCAN_GRACE_MS);
     }
 
     private boolean inCall() {
@@ -148,7 +163,7 @@ public class GuardService extends AccessibilityService {
         }, 2 * STEP_MS);
     }
 
-    private static boolean isSettings(String pkg) {
+    static boolean isSettings(String pkg) {
         return pkg.contains("settings") || pkg.contains("vpndialogs")
             || pkg.contains("securitycenter") || pkg.contains("systemmanager")
             || pkg.contains("safecenter") || pkg.equals("com.samsung.accessibility");

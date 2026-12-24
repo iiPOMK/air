@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
             else confirmRequest();
         });
         findViewById(R.id.guard).setOnClickListener(v -> enableGuard());
+        findViewById(R.id.scan).setOnClickListener(v -> toggleScan());
         findViewById(R.id.lock).setOnClickListener(v -> lock());
         findViewById(R.id.slipped).setOnClickListener(v -> slipped());
         findViewById(R.id.reason).setOnClickListener(v -> editReason());
@@ -122,6 +123,8 @@ public class MainActivity extends Activity {
         String reason = store.reason();
         text(R.id.reason, reason.isEmpty() ? getString(R.string.reason_empty) : reason);
         step(R.id.guard, GuardService.active(), R.string.guard);
+        step(R.id.scan, GuardService.active() && store.scanImages(), R.string.scan);
+        show(R.id.scan, Build.VERSION.SDK_INT >= 30);
         step(R.id.lock, store.locked(), store.locked() ? R.string.locked : R.string.lock);
         show(R.id.lock, enabled);
 
@@ -214,6 +217,17 @@ public class MainActivity extends Activity {
                     Uri.fromParts("package", getPackageName(), null))));
         }
         b.show();
+    }
+
+    private void toggleScan() {
+        if (store.scanImages() && !GuardService.active()) {
+            enableGuard(); // already wanted, but it cannot work yet
+        } else if (store.scanImages() && store.locked()) {
+            toast(R.string.scan_locked);
+        } else {
+            store.setScanImages(!store.scanImages());
+            render();
+        }
     }
 
     private void lock() {

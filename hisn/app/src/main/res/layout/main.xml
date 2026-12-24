@@ -130,6 +130,8 @@
 
         <Button android:id="@+id/guard" style="@style/Step" />
 
+        <Button android:id="@+id/scan" style="@style/Step" />
+
         <Button android:id="@+id/always_on" style="@style/Step" />
 
         <Button android:id="@+id/admin" style="@style/Step" />

@@ -77,6 +77,14 @@ final class Store {
         prefs.edit().putString("reason", reason).apply();
     }
 
+    boolean scanImages() {
+        return prefs.getBoolean("scan_images", true);
+    }
+
+    void setScanImages(boolean on) {
+        prefs.edit().putBoolean("scan_images", on).apply();
+    }
+
     int streakDays() {
         return Streak.days(prefs.getLong("streak_start", 0), System.currentTimeMillis());
     }

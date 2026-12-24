@@ -10,6 +10,7 @@ android {
         targetSdk 34
         versionCode 2
         versionName '2.0'
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
     }
 
     // Personal sideload key, kept in the repo so that later builds install as updates.
@@ -30,4 +31,7 @@ android {
     }
 }
 
-dependencies { testImplementation 'junit:junit:4.13.2' }
+dependencies {
+    implementation 'org.tensorflow:tensorflow-lite:2.17.0'
+    testImplementation 'junit:junit:4.13.2'
+}
