@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">حِصن</string>
+    <string name="status_on">الحماية شغّالة</string>
+    <string name="status_off">الحماية متوقفة</string>
+    <string name="status_interrupted">الحماية انقطعت</string>
+    <string name="detail_on">محاولات فتح محجوبة: %1$d</string>
+    <string name="detail_off">شغّلها، وتنحجب المواقع الإباحية في كل المتصفحات والتطبيقات.</string>
+    <string name="detail_interrupted">توقفت من إعدادات التلفون أو بسبب تطبيق VPN ثاني.</string>
+    <string name="detail_waiting">باقي %1$s قبل ما تقدر توقفها. الرغبة تمرّ، اصبر عليها.</string>
+    <string name="detail_ready">تقدر توقف الحماية الآن. إذا ما وقفتها خلال ساعة، يُلغى الطلب.</string>
+    <string name="turn_on">شغّل الحماية</string>
+    <string name="restart">رجّع الحماية</string>
+    <string name="request_off">أريد إيقاف الحماية</string>
+    <string name="keep_on">خلّي الحماية شغّالة</string>
+    <string name="turn_off">أوقف الحماية</string>
+    <string name="request_title">توقف الحماية؟</string>
+    <string name="request_message">لازم تنتظر %1$s، والحجب يبقى شغّال طول المدة.</string>
+    <string name="request_confirm">ابدأ الانتظار</string>
+    <string name="settings_title">قوّي الحماية</string>
+    <string name="delay">مدة الانتظار قبل الإيقاف: %1$s</string>
+    <string name="delay_title">مدة الانتظار قبل الإيقاف</string>
+    <string name="delay_only_longer">الحماية شغّالة، فتقدر تطوّل المدة بس.</string>
+    <string name="always_on">فعّل «VPN دائم التشغيل» لحِصن</string>
+    <string name="lockdown">أطفئ «حظر الاتصالات بدون VPN» لحِصن من إعدادات VPN، وإلا ينقطع عنك الإنترنت.</string>
+    <string name="admin">صعّب حذف التطبيق</string>
+    <string name="admin_why">يمنع حذف حِصن قبل إلغاء هذا الإذن. ما يعطي التطبيق أي صلاحية ثانية.</string>
+    <string name="admin_disable_warning">بعد هذه الخطوة يصير حذف حِصن سهل. إذا هي لحظة ضعف، ارجع وانتظر شوي.</string>
+    <string name="private_dns">الحجب ما يشتغل كامل: خلّي «نظام أسماء النطاقات الخاص» (Private DNS) على «تلقائي»</string>
+    <string name="custom_title">احجب موقع إضافي</string>
+    <string name="custom_hint">مثلاً: x.com</string>
+    <string name="add">احجب</string>
+    <string name="bad_domain">اكتب عنوان موقع صحيح، مثل example.com</string>
+    <string name="remove_locked">تقدر تشيل موقع من القائمة لما تكون الحماية متوقفة.</string>
+    <string name="remove_title">اختر الموقع اللي تشيله</string>
+    <string name="no_settings">ما قدرنا نفتح هذه الصفحة. افتحها من إعدادات التلفون.</string>
+    <string name="privacy">التطبيق ما يسجّل المواقع اللي تزورها. أسماء المواقع غير المحجوبة تنسأل من خادم Cloudflare العائلي.</string>
+    <string name="channel_status">حالة الحماية</string>
+    <string name="channel_alert">تنبيه توقف الحماية</string>
+    <string name="notif_on">الحماية شغّالة</string>
+    <string name="notif_stopped">الحماية انقطعت. اضغط هنا لترجّعها.</string>
+    <string-array name="delays">
+        <item>ساعة</item>
+        <item>٦ ساعات</item>
+        <item>٢٤ ساعة</item>
+        <item>٣ أيام</item>
+        <item>أسبوع</item>
+    </string-array>
+</resources>

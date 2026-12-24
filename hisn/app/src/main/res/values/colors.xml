@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="page">#F3F5F4</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="ink">#17231F</color>
+    <color name="muted">#55645E</color>
+    <color name="accent">#0E6B52</color>
+    <color name="warning">#9A3B12</color>
+    <color name="brand">#0E6B52</color>
+</resources>
