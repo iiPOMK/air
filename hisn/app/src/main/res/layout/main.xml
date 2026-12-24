@@ -80,13 +80,67 @@
             android:textColor="@color/warning"
             android:textSize="16sp" />
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false">
+
+                <LinearLayout style="@style/Counter">
+                    <TextView android:id="@+id/streak_days" style="@style/CounterNumber" />
+                    <TextView style="@style/CounterLabel" android:text="@string/streak_label" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/Counter">
+                    <TextView android:id="@+id/resisted" style="@style/CounterNumber" />
+                    <TextView style="@style/CounterLabel" android:text="@string/resisted_label" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/level"
+                style="@style/CounterLabel"
+                android:layout_marginTop="12dp"
+                android:textColor="@color/ink" />
+
+            <Button
+                android:id="@+id/slipped"
+                style="@style/Step"
+                android:layout_marginBottom="0dp"
+                android:background="@android:color/transparent"
+                android:gravity="center"
+                android:text="@string/slipped"
+                android:textAlignment="center"
+                android:textColor="@color/muted"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <TextView style="@style/Heading" android:text="@string/reason_title" />
+
+        <Button android:id="@+id/reason" style="@style/Step" />
+
         <TextView style="@style/Heading" android:text="@string/settings_title" />
+
+        <Button android:id="@+id/guard" style="@style/Step" />
 
         <Button android:id="@+id/always_on" style="@style/Step" />
 
         <Button android:id="@+id/admin" style="@style/Step" />
 
         <Button android:id="@+id/delay" style="@style/Step" />
+
+        <Button
+            android:id="@+id/lock"
+            style="@style/Step"
+            android:textColor="@color/accent"
+            android:textStyle="bold" />
 
         <TextView style="@style/Heading" android:text="@string/custom_title" />
 

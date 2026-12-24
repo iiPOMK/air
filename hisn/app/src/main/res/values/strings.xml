@@ -15,7 +15,7 @@
     <string name="keep_on">خلّي الحماية شغّالة</string>
     <string name="turn_off">أوقف الحماية</string>
     <string name="request_title">توقف الحماية؟</string>
-    <string name="request_message">لازم تنتظر %1$s، والحجب يبقى شغّال طول المدة.</string>
+    <string name="request_message">لازم تنتظر %1$s والحجب شغّال، وأي محاولة فتح موقع إباحي ترجّع العدّ من البداية. بعدها تكتب ٥ جمل بيدك.</string>
     <string name="request_confirm">ابدأ الانتظار</string>
     <string name="settings_title">قوّي الحماية</string>
     <string name="delay">مدة الانتظار قبل الإيقاف: %1$s</string>
@@ -34,16 +34,71 @@
     <string name="remove_locked">تقدر تشيل موقع من القائمة لما تكون الحماية متوقفة.</string>
     <string name="remove_title">اختر الموقع اللي تشيله</string>
     <string name="no_settings">ما قدرنا نفتح هذه الصفحة. افتحها من إعدادات التلفون.</string>
-    <string name="privacy">التطبيق ما يسجّل المواقع اللي تزورها. أسماء المواقع غير المحجوبة تنسأل من خادم Cloudflare العائلي.</string>
+    <string name="privacy">التطبيق ما يسجّل المواقع اللي تزورها، ويقرأ محتوى صفحات الإعدادات فقط. أسماء المواقع غير المحجوبة تنسأل من خادم Cloudflare العائلي.</string>
     <string name="channel_status">حالة الحماية</string>
     <string name="channel_alert">تنبيه توقف الحماية</string>
     <string name="notif_on">الحماية شغّالة</string>
     <string name="notif_stopped">الحماية انقطعت. اضغط هنا لترجّعها.</string>
     <string-array name="delays">
-        <item>ساعة</item>
-        <item>٦ ساعات</item>
-        <item>٢٤ ساعة</item>
+        <item>يوم كامل</item>
         <item>٣ أيام</item>
         <item>أسبوع</item>
+        <item>أسبوعين</item>
+        <item>شهر</item>
+    </string-array>
+    <string name="streak_label">ستريك الحصن (أيام)</string>
+    <string name="resisted_label">مرات المقاومة</string>
+    <string name="level_next">مستواك: %1$s. الجاي: %2$s عند اليوم %3$d. أفضل ستريك: %4$d</string>
+    <string name="level_last">مستواك: %1$s، أعلى مستوى. أفضل ستريك: %2$d</string>
+    <string name="slipped">زلّيت، ابدأ العد من جديد</string>
+    <string name="slipped_title">باب التوبة مفتوح</string>
+    <string name="slipped_message">يرجع الستريك لصفر، وأفضل ستريك ومرات المقاومة تبقى محفوظة.</string>
+    <string name="slipped_confirm">ابدأ من جديد</string>
+    <string name="reason_title">ليش بدأت؟</string>
+    <string name="reason_empty">اكتب سببك هنا، ويطلع لك وقت الضعف.</string>
+    <string name="reason_hint">مثلاً: عشان أرضي ربي</string>
+    <string name="save">احفظ</string>
+    <string name="cancel">إلغاء</string>
+    <string name="guard">فعّل شاشة التذكير وإغلاق التطبيق</string>
+    <string name="guard_description">يسكّر التطبيق اللي ينفتح فيه موقع إباحي ويعرض شاشة تذكير، ويحرس صفحات الإعدادات اللي توقف الحماية بعد القفل. ما يقرأ إلا صفحات الإعدادات.</string>
+    <string name="guard_why">من صفحة «إمكانية الوصول» اختر حِصن وفعّله. يستخدمه التطبيق ليسكّر التطبيق المفتوح ويعرض التذكير، ويحرس صفحات الإعدادات بعد القفل.</string>
+    <string name="guard_restricted">إذا قال لك «إعداد محظور»: افتح معلومات التطبيق، ثم ⋮ فوق، ثم «السماح بالإعدادات المحظورة»، وارجع هنا.</string>
+    <string name="open_settings">افتح إمكانية الوصول</string>
+    <string name="open_app_info">معلومات التطبيق</string>
+    <string name="guarded">الحصن مقفول. إذا تبي توقف الحماية، اطلبها من داخل حِصن.</string>
+    <string name="lock">اقفل الحصن</string>
+    <string name="locked">الحصن مقفول</string>
+    <string name="lock_needs">قبل القفل: شغّل الحماية، وفعّل شاشة التذكير، و«صعّب حذف التطبيق».</string>
+    <string name="lock_message">بعد القفل ما تقدر تحذف حِصن أو توقفه من الإعدادات. الطريقة الوحيدة من داخل التطبيق: انتظار %1$s، ثم كتابة ٥ جمل بيدك. فعّل «VPN دائم التشغيل» قبل القفل إذا تبيه.</string>
+    <string name="lock_confirm">اقفل</string>
+    <string name="pledge_title">اكتبها بيدك (%1$d من %2$d)</string>
+    <string name="pledge_next">التالي</string>
+    <string name="pledge_wrong">مش مطابقة. اكتبها حرف بحرف.</string>
+    <string name="notif_reminder">اتقِ الله، وتذكّر ليش بدأت.</string>
+    <string name="reminder_title">الله يراك</string>
+    <string name="reminder_reason">بدأت هذا الطريق لأنك قلت:</string>
+    <string name="reminder_hint">غضّ بصرك، قم توضّأ، وصلّ ركعتين.</string>
+    <string name="reminder_wait">خذ نفس واستغفر… %1$d</string>
+    <string name="reminder_done">أستغفر الله، قاومتها</string>
+    <string-array name="levels">
+        <item>الأساس</item>
+        <item>السور</item>
+        <item>البوابة</item>
+        <item>البرج</item>
+        <item>القلعة</item>
+        <item>الحصن المنيع</item>
+    </string-array>
+    <string-array name="pledge">
+        <item>أنا أعرف أن الله يراني الآن</item>
+        <item>أنا بدأت هذا الطريق لسبب مهم عندي</item>
+        <item>أنا أوقف الحماية بإرادتي وليس بسبب شهوة</item>
+        <item>أنا أعرف أن الندم بعدها أطول من اللذة</item>
+        <item>أنا مسؤول عن كل ما أشاهده بعد الآن</item>
+    </string-array>
+    <string-array name="verses">
+        <item>﴿أَلَمْ يَعْلَم بِأَنَّ اللَّهَ يَرَىٰ﴾\nالعلق ١٤</item>
+        <item>﴿قُل لِّلْمُؤْمِنِينَ يَغُضُّوا مِنْ أَبْصَارِهِمْ وَيَحْفَظُوا فُرُوجَهُمْ ۚ ذَٰلِكَ أَزْكَىٰ لَهُمْ﴾\nالنور ٣٠</item>
+        <item>﴿وَلِمَنْ خَافَ مَقَامَ رَبِّهِ جَنَّتَانِ﴾\nالرحمن ٤٦</item>
+        <item>﴿وَأَمَّا مَنْ خَافَ مَقَامَ رَبِّهِ وَنَهَى النَّفْسَ عَنِ الْهَوَىٰ ۝ فَإِنَّ الْجَنَّةَ هِيَ الْمَأْوَىٰ﴾\nالنازعات ٤٠-٤١</item>
     </string-array>
 </resources>

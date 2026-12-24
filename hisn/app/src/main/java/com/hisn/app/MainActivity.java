@@ -11,23 +11,28 @@ import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.Network;
+import android.net.Uri;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.text.InputFilter;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 
 public class MainActivity extends Activity {
     private static final int REQUEST_VPN = 1;
-    private static final int[] DELAYS = {1, 6, 24, 72, 168};
+    /** Longest text a keyboard adds at once (a suggested word); a paste is longer. */
+    private static final int MAX_INSERT = 12;
+    private static final int[] DELAYS = {24, 72, 168, 336, 720};
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable refresh = new Runnable() {
@@ -44,7 +49,14 @@ public class MainActivity extends Activity {
         store = new Store(this);
         setContentView(R.layout.main);
         findViewById(R.id.primary).setOnClickListener(v -> onPrimary());
-        findViewById(R.id.turn_off).setOnClickListener(v -> turnOff());
+        findViewById(R.id.turn_off).setOnClickListener(v -> {
+            if (store.offTimer().state == OffTimer.State.READY) pledge(0);
+            else confirmRequest();
+        });
+        findViewById(R.id.guard).setOnClickListener(v -> enableGuard());
+        findViewById(R.id.lock).setOnClickListener(v -> lock());
+        findViewById(R.id.slipped).setOnClickListener(v -> slipped());
+        findViewById(R.id.reason).setOnClickListener(v -> editReason());
         findViewById(R.id.delay).setOnClickListener(v -> chooseDelay());
         findViewById(R.id.always_on).setOnClickListener(v ->
             open(new Intent(Settings.ACTION_VPN_SETTINGS)));
@@ -91,7 +103,27 @@ public class MainActivity extends Activity {
 
         text(R.id.primary, !active ? (enabled ? R.string.restart : R.string.turn_on)
             : timer.state == OffTimer.State.NONE ? R.string.request_off : R.string.keep_on);
-        show(R.id.turn_off, active && timer.state == OffTimer.State.READY);
+        // If the VPN cannot start, the way out must still work.
+        boolean stuck = enabled && !active && timer.state == OffTimer.State.NONE;
+        show(R.id.turn_off, enabled && timer.state == OffTimer.State.READY || stuck);
+        text(R.id.turn_off, stuck ? R.string.request_off : R.string.turn_off);
+
+        int days = store.streakDays();
+        int level = Streak.level(days);
+        String[] levels = getResources().getStringArray(R.array.levels);
+        text(R.id.streak_days, String.valueOf(days));
+        text(R.id.resisted, String.valueOf(store.resisted()));
+        text(R.id.level, level + 1 < levels.length
+            ? getString(R.string.level_next, levels[level], levels[level + 1],
+                Streak.LEVELS[level + 1], store.bestDays())
+            : getString(R.string.level_last, levels[level], store.bestDays()));
+        show(R.id.slipped, enabled);
+
+        String reason = store.reason();
+        text(R.id.reason, reason.isEmpty() ? getString(R.string.reason_empty) : reason);
+        step(R.id.guard, GuardService.active(), R.string.guard);
+        step(R.id.lock, store.locked(), store.locked() ? R.string.locked : R.string.lock);
+        show(R.id.lock, enabled);
 
         text(R.id.delay, getString(R.string.delay, delayName(store.delayHours())));
         step(R.id.always_on, HisnVpnService.alwaysOn, R.string.always_on);
@@ -114,16 +146,118 @@ public class MainActivity extends Activity {
             store.cancelOff();
             render();
         } else {
-            new AlertDialog.Builder(this)
-                .setTitle(R.string.request_title)
-                .setMessage(getString(R.string.request_message, delayName(store.delayHours())))
-                .setPositiveButton(R.string.keep_on, null)
-                .setNegativeButton(R.string.request_confirm, (d, w) -> {
-                    store.requestOff();
-                    render();
-                })
-                .show();
+            confirmRequest();
         }
+    }
+
+    private void confirmRequest() {
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.request_title)
+            .setMessage(getString(R.string.request_message, delayName(store.delayHours())))
+            .setPositiveButton(R.string.keep_on, null)
+            .setNegativeButton(R.string.request_confirm, (d, w) -> {
+                store.requestOff();
+                render();
+            })
+            .show();
+    }
+
+    /** The last step before turning off: every sentence is typed by hand, in order. */
+    private void pledge(int index) {
+        if (store.offTimer().state != OffTimer.State.READY) return;
+        String[] sentences = getResources().getStringArray(R.array.pledge);
+        if (index == sentences.length) {
+            turnOff();
+            return;
+        }
+        EditText input = new EditText(this);
+        input.setSaveEnabled(false);
+        input.setFilters(new InputFilter[] {(src, start, end, dest, ds, de) ->
+            (end - start) - (de - ds) > MAX_INSERT ? "" : null}); // refuses a pasted sentence
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle(getString(R.string.pledge_title, index + 1, sentences.length))
+            .setMessage(sentences[index])
+            .setView(input)
+            .setPositiveButton(R.string.keep_on, (d, w) -> {
+                store.cancelOff();
+                render();
+            })
+            .setNegativeButton(R.string.pledge_next, null)
+            .create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> {
+            if (sameText(input.getText().toString(), sentences[index])) {
+                dialog.dismiss();
+                pledge(index + 1);
+            } else {
+                toast(R.string.pledge_wrong);
+            }
+        });
+    }
+
+    private static boolean sameText(String typed, String wanted) {
+        return typed.trim().replaceAll("\\s+", " ").equals(wanted);
+    }
+
+    private void enableGuard() {
+        if (GuardService.active()) return;
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
+            .setTitle(R.string.guard)
+            .setMessage(Build.VERSION.SDK_INT >= 33
+                ? getString(R.string.guard_why) + "\n\n" + getString(R.string.guard_restricted)
+                : getString(R.string.guard_why))
+            .setPositiveButton(R.string.open_settings, (d, w) ->
+                open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        if (Build.VERSION.SDK_INT >= 33) {
+            b.setNeutralButton(R.string.open_app_info, (d, w) ->
+                open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", getPackageName(), null))));
+        }
+        b.show();
+    }
+
+    private void lock() {
+        if (store.locked()) return;
+        if (!HisnVpnService.running || !GuardService.active() || !isAdmin()) {
+            toast(R.string.lock_needs);
+            return;
+        }
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.lock)
+            .setMessage(getString(R.string.lock_message, delayName(store.delayHours())))
+            .setPositiveButton(R.string.lock_confirm, (d, w) -> {
+                store.lock();
+                render();
+            })
+            .setNegativeButton(R.string.cancel, null)
+            .show();
+    }
+
+    private void slipped() {
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.slipped_title)
+            .setMessage(R.string.slipped_message)
+            .setPositiveButton(R.string.slipped_confirm, (d, w) -> {
+                store.endStreak();
+                render();
+            })
+            .setNegativeButton(R.string.cancel, null)
+            .show();
+    }
+
+    private void editReason() {
+        EditText input = new EditText(this);
+        input.setText(store.reason());
+        input.setHint(R.string.reason_hint);
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.reason_title)
+            .setView(input)
+            .setPositiveButton(R.string.save, (d, w) -> {
+                store.setReason(input.getText().toString().trim());
+                render();
+            })
+            .setNegativeButton(R.string.cancel, null)
+            .show();
     }
 
     @Override
@@ -233,8 +367,8 @@ public class MainActivity extends Activity {
     }
 
     private String delayName(int hours) {
-        return getResources().getStringArray(R.array.delays)[
-            java.util.Arrays.binarySearch(DELAYS, hours)];
+        int i = Arrays.binarySearch(DELAYS, hours);
+        return getResources().getStringArray(R.array.delays)[Math.max(i, 0)];
     }
 
     private void open(Intent intent) {

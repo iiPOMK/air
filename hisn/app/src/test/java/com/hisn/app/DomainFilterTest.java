@@ -2,6 +2,8 @@ package com.hisn.app;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import java.io.FileInputStream;
 import java.util.Set;
@@ -56,6 +58,20 @@ public class DomainFilterTest {
         filter.setCustom(Set.of("x.com"));
         assertEquals(DomainFilter.BLOCK, filter.decide("api.x.com"));
         assertEquals(DomainFilter.FORWARD, filter.decide("netflix.com"));
+    }
+
+    @Test
+    public void tellsAttemptsFromEmbeddedContent() {
+        filter.setCustom(Set.of("reddit.com"));
+        for (String h : new String[] {"www.pornhub.com", "xnxx.com", "reddit.com", "www.reddit.com"}) {
+            assertTrue(h, filter.isAttempt(h));
+        }
+        for (String h : new String[] {"dns.google", "embed.reddit.com", "a.exoclick.com",
+            "search.brave.com", "example.com", "yourbrainonporn.com"}) {
+            assertFalse(h, filter.isAttempt(h));
+        }
+        assertEquals(DomainFilter.BLOCK, filter.decide("search.brave.com"));
+        assertEquals(DomainFilter.FORWARD, filter.decide("mail.yahoo.com"));
     }
 
     @Test

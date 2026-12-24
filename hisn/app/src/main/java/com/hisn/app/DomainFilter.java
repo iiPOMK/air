@@ -32,6 +32,17 @@ final class DomainFilter {
         "doh.cleanbrowsing.org", "dns.controld.com", "freedns.controld.com", "doh.mullvad.net",
         "dns.mullvad.net", "dns0.eu", "doh.dns.sb", "doh.sb", "doh.libredns.gr",
         "doh.applied-privacy.net", "chrome.cloudflare-dns.com");
+    /** Search engines on which safe search cannot be forced. */
+    private static final Set<String> UNSAFE_SEARCH = Set.of(
+        "search.brave.com", "search.yahoo.com", "startpage.com", "ecosia.org", "qwant.com",
+        "mojeek.com", "dogpile.com", "search.aol.com", "ask.com", "metager.org", "searx.be",
+        "html.duckduckgo.com", "lite.duckduckgo.com");
+    /** Advertisers that ordinary sites load too: blocked, but not a sign that anyone tried. */
+    private static final Set<String> AD_NETWORKS = Set.of(
+        "exoclick.com", "exosrv.com", "exdynsrv.com", "realsrv.com", "magsrv.com",
+        "trafficjunky.com", "trafficjunky.net", "juicyads.com", "trafficstars.com",
+        "tsyndicate.com", "popads.net", "ero-advertising.com", "plugrush.com",
+        "trafficfactory.biz", "crakrevenue.com");
     private static final Pattern GOOGLE =
         Pattern.compile("www\\.google\\.(com|[a-z]{2}|com?\\.[a-z]{2})");
     private static final Set<String> YANDEX = Set.of(
@@ -63,13 +74,8 @@ final class DomainFilter {
     /** FORWARD, BLOCK, or the safe-search host whose address must be answered instead. */
     String decide(String rawHost) {
         String host = rawHost.toLowerCase(Locale.ROOT);
-        if (matches(custom, host) || matches(DNS_BYPASS, host)) return BLOCK;
-        if (matches(ALLOWED, host)) return FORWARD;
-        if (ADULT_TLDS.contains(host.substring(host.lastIndexOf('.') + 1))) return BLOCK;
-        for (String k : KEYWORDS) if (host.contains(k)) return BLOCK;
-        for (int i = 0; i >= 0; i = nextLabel(host, i)) {
-            if (Arrays.binarySearch(hashes, hash(host, i)) >= 0) return BLOCK;
-        }
+        if (matches(custom, host) || matches(DNS_BYPASS, host) || matches(UNSAFE_SEARCH, host)
+            || isAdult(host)) return BLOCK;
         if (GOOGLE.matcher(host).matches()) return "forcesafesearch.google.com";
         if (host.equals("bing.com") || host.equals("www.bing.com")) return "strict.bing.com";
         if (host.equals("duckduckgo.com") || host.equals("www.duckduckgo.com")) {
@@ -77,6 +83,23 @@ final class DomainFilter {
         }
         if (YANDEX.contains(host)) return "familysearch.yandex.ru";
         return FORWARD;
+    }
+
+    /** Whether a blocked name suggests that a person opened the site, not that a page embeds it. */
+    boolean isAttempt(String rawHost) {
+        String host = rawHost.toLowerCase(Locale.ROOT);
+        return isAdult(host) && !matches(AD_NETWORKS, host)
+            || custom.contains(host.replaceFirst("^(www|m)\\.", ""));
+    }
+
+    private boolean isAdult(String host) {
+        if (matches(ALLOWED, host)) return false;
+        if (ADULT_TLDS.contains(host.substring(host.lastIndexOf('.') + 1))) return true;
+        for (String k : KEYWORDS) if (host.contains(k)) return true;
+        for (int i = 0; i >= 0; i = nextLabel(host, i)) {
+            if (Arrays.binarySearch(hashes, hash(host, i)) >= 0) return true;
+        }
+        return false;
     }
 
     /** Turns what a person types or pastes ("https://www.Site.com/x") into a domain, or null. */

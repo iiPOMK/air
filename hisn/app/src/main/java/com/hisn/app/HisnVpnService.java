@@ -54,6 +54,7 @@ public class HisnVpnService extends VpnService {
     private static final String CHANNEL_ALERT = "alert";
     private static final int ID_STATUS = 1;
     private static final int ID_STOPPED = 2;
+    private static final int ID_REMINDER = 3;
     private static final String DNS_ADDRESS = "10.111.222.2";
     /** Cloudflare's family resolvers, which refuse adult sites themselves. */
     private static final String[] UPSTREAM = {"1.1.1.3", "1.0.0.3"};
@@ -150,6 +151,7 @@ public class HisnVpnService extends VpnService {
         FileDescriptor stop = wake[0];
         new Thread(() -> readLoop(fd, stop), "hisn-tun").start();
         running = true;
+        store.resumed();
         store.setEnabled(true); // Android may start the service itself, for an always-on VPN
         getSystemService(NotificationManager.class).cancel(ID_STOPPED);
         handler.removeCallbacks(tick);
@@ -208,11 +210,22 @@ public class HisnVpnService extends VpnService {
             String decision = filter.decide(q.host);
             if (decision.equals(DomainFilter.BLOCK)) {
                 write(fd, Packets.udpReply(packet, Dns.empty(q, Dns.NXDOMAIN)));
-                if (q.type == Dns.A) store.countBlocked();
+                if (q.type == Dns.A && filter.isAttempt(q.host)) onAttempt();
             } else {
                 workers.execute(() -> write(fd, Packets.udpReply(packet, resolve(q, decision))));
             }
         }
+    }
+
+    private void onAttempt() {
+        store.countBlocked();
+        if (GuardService.onAttempt()) return;
+        store.attemptDuringWait();
+        String reason = store.reason();
+        getSystemService(NotificationManager.class).notify(ID_REMINDER,
+            notification(CHANNEL_ALERT, R.string.notif_reminder).setAutoCancel(true)
+                .setContentText(reason.isEmpty() ? getString(R.string.notif_reminder) : reason)
+                .build());
     }
 
     private byte[] resolve(Dns.Query q, String safeHost) {
@@ -295,6 +308,7 @@ public class HisnVpnService extends VpnService {
     /** The person, or another VPN app, took the VPN away in Android's settings. */
     @Override
     public void onRevoke() {
+        store.interrupted();
         shutDown();
         alertStopped();
     }

@@ -24,12 +24,20 @@ final class Store {
     }
 
     void setEnabled(boolean on) {
-        prefs.edit().putBoolean("enabled", on).apply();
-        if (!on) save(OffTimer.none());
+        SharedPreferences.Editor e = prefs.edit().putBoolean("enabled", on);
+        if (on && !prefs.contains("streak_start")) {
+            e.putLong("streak_start", System.currentTimeMillis());
+        }
+        if (!on) e.putBoolean("locked", false);
+        e.apply();
+        if (!on) {
+            endStreak();
+            save(OffTimer.none());
+        }
     }
 
     int delayHours() {
-        return prefs.getInt("delay_hours", 24);
+        return Math.max(24, prefs.getInt("delay_hours", 72)); // version 1 offered less
     }
 
     void setDelayHours(int hours) {
@@ -50,6 +58,64 @@ final class Store {
 
     synchronized void countBlocked() {
         prefs.edit().putLong("blocked", blocked() + 1).apply();
+    }
+
+    /** While locked, the settings pages that switch Hisn off are guarded. */
+    boolean locked() {
+        return prefs.getBoolean("locked", false);
+    }
+
+    void lock() {
+        prefs.edit().putBoolean("locked", true).apply();
+    }
+
+    String reason() {
+        return prefs.getString("reason", "");
+    }
+
+    void setReason(String reason) {
+        prefs.edit().putString("reason", reason).apply();
+    }
+
+    int streakDays() {
+        return Streak.days(prefs.getLong("streak_start", 0), System.currentTimeMillis());
+    }
+
+    int bestDays() {
+        return Math.max(prefs.getInt("best_days", 0), streakDays());
+    }
+
+    /** Keeps the record; the next streak starts now if protection is on. */
+    void endStreak() {
+        SharedPreferences.Editor e = prefs.edit().putInt("best_days", bestDays());
+        if (enabled()) e.putLong("streak_start", System.currentTimeMillis());
+        else e.remove("streak_start");
+        e.apply();
+    }
+
+    void interrupted() {
+        prefs.edit().putLong("interrupted_at", System.currentTimeMillis()).apply();
+    }
+
+    /** A short interruption is forgiven; more than an hour without protection ends the streak. */
+    void resumed() {
+        long at = prefs.getLong("interrupted_at", 0);
+        if (at == 0) return;
+        if (System.currentTimeMillis() - at > HOUR) endStreak();
+        prefs.edit().remove("interrupted_at").apply();
+    }
+
+    int resisted() {
+        return prefs.getInt("resisted", 0);
+    }
+
+    void countResisted() {
+        prefs.edit().putInt("resisted", resisted() + 1).apply();
+    }
+
+    /** Trying to open an adult site while waiting to turn protection off starts the wait again. */
+    void attemptDuringWait() {
+        if (offTimer().state != OffTimer.State.NONE) requestOff();
     }
 
     void requestOff() {
