@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/sheet_outside"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#8A050D20"
+    android:layoutDirection="rtl"
+    android:textDirection="rtl">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:id="@+id/sheet_body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="60dp"
+            android:background="@drawable/sheet"
+            android:clickable="true"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                android:id="@+id/sheet_title"
+                style="@style/Text"
+                android:fontFamily="@font/alexandria_bold"
+                android:textSize="21sp" />
+
+            <TextView
+                android:id="@+id/sheet_text"
+                style="@style/Text"
+                android:layout_marginTop="10dp"
+                android:textColor="@color/muted"
+                android:textSize="16sp" />
+
+            <LinearLayout
+                android:id="@+id/sheet_content"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
+
+            <EditText
+                android:id="@+id/sheet_input"
+                style="@style/Text"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/field"
+                android:importantForAutofill="no"
+                android:minHeight="56dp"
+                android:padding="16dp"
+                android:textColorHint="@color/muted"
+                android:textSize="17sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/sheet_error"
+                style="@style/Text.Small"
+                android:layout_marginTop="8dp"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/warning"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/sheet_primary"
+                style="@style/Button"
+                android:layout_marginTop="18dp" />
+
+            <Button
+                android:id="@+id/sheet_secondary"
+                style="@style/Button.Quiet"
+                android:layout_marginTop="6dp" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

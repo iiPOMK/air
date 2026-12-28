@@ -22,4 +22,16 @@ public class StreakTest {
         assertEquals(3, Streak.level(29));
         assertEquals(5, Streak.level(400));
     }
+
+    @Test
+    public void namesDaysAsArabicDoes() {
+        assertEquals("يوم واحد", Streak.days(1, "يومان"));
+        assertEquals("يومين", Streak.days(2, "يومين"));
+        assertEquals("10 أيام", Streak.days(10, "يومان"));
+        assertEquals("11 يومًا", Streak.days(11, "يومان"));
+        assertEquals("100 يوم", Streak.days(100, "يومان"));
+        assertEquals("103 أيام", Streak.days(103, "يومان"));
+        assertEquals(.5f, Streak.progress(5), .01f);
+        assertEquals(1, Streak.progress(90), 0);
+    }
 }

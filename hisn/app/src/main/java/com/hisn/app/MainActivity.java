@@ -2,12 +2,14 @@ package com.hisn.app;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.app.admin.DevicePolicyManager;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.Network;
@@ -19,11 +21,17 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.text.InputFilter;
+import android.text.InputType;
 import android.view.View;
+import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
@@ -42,30 +50,85 @@ public class MainActivity extends Activity {
         }
     };
     private Store store;
+    private boolean onProtection;
+
+    /** One thing to set up. Steps that are not needed for the lock are only recommended. */
+    private static final class Step {
+        final int row;
+        final int title;
+        final int detail;
+        final boolean done;
+        final Runnable action;
+
+        Step(int row, int title, int detail, boolean done, Runnable action) {
+            this.row = row;
+            this.title = title;
+            this.detail = detail;
+            this.done = done;
+            this.action = action;
+        }
+    }
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         store = new Store(this);
-        setContentView(R.layout.main);
-        findViewById(R.id.primary).setOnClickListener(v -> onPrimary());
-        findViewById(R.id.turn_off).setOnClickListener(v -> {
-            if (store.offTimer().state == OffTimer.State.READY) pledge(0);
-            else confirmRequest();
+        getWindow().getDecorView().setSystemUiVisibility(
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+        if (state != null) onProtection = state.getBoolean("protection");
+        // People who set version 2 up have nothing to be welcomed to.
+        if (store.welcomed() || store.enabled()) showMain();
+        else showWelcome();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean("protection", onProtection);
+    }
+
+    private void showWelcome() {
+        setContentView(R.layout.welcome);
+        ((SceneView) findViewById(R.id.welcome_scene)).setFortress(18, 5, 1);
+        Insets.pad(findViewById(R.id.welcome_sheet), false, true);
+        findViewById(R.id.welcome_start).setOnClickListener(v -> {
+            EditText reason = findViewById(R.id.welcome_reason);
+            store.setReason(reason.getText().toString().trim());
+            store.setWelcomed();
+            showMain();
+            render();
         });
-        findViewById(R.id.guard).setOnClickListener(v -> enableGuard());
-        findViewById(R.id.scan).setOnClickListener(v -> toggleScan());
-        findViewById(R.id.lock).setOnClickListener(v -> lock());
+    }
+
+    private void showMain() {
+        setContentView(R.layout.main);
+        Insets.pad(findViewById(R.id.tabs), false, true);
+        findViewById(R.id.tab_home).setOnClickListener(v -> select(false));
+        findViewById(R.id.tab_protection).setOnClickListener(v -> select(true));
+        findViewById(R.id.primary).setOnClickListener(v -> onPrimary());
+        findViewById(R.id.turn_off).setOnClickListener(v -> pledge(0));
+        findViewById(R.id.reason_card).setOnClickListener(v -> editReason());
+        findViewById(R.id.preview).setOnClickListener(v -> preview());
         findViewById(R.id.slipped).setOnClickListener(v -> slipped());
-        findViewById(R.id.reason).setOnClickListener(v -> editReason());
-        findViewById(R.id.delay).setOnClickListener(v -> chooseDelay());
-        findViewById(R.id.always_on).setOnClickListener(v ->
-            open(new Intent(Settings.ACTION_VPN_SETTINGS)));
-        findViewById(R.id.private_dns).setOnClickListener(v ->
-            open(new Intent(Settings.ACTION_WIRELESS_SETTINGS)));
-        findViewById(R.id.admin).setOnClickListener(v -> requestAdmin());
-        findViewById(R.id.add).setOnClickListener(v -> addCustom());
-        findViewById(R.id.custom_list).setOnClickListener(v -> removeCustom());
+        findViewById(R.id.request_off).setOnClickListener(v -> requestOff());
+        select(onProtection);
+    }
+
+    private void select(boolean protection) {
+        onProtection = protection;
+        show(R.id.home, !protection);
+        show(R.id.protection, protection);
+        tint(R.id.tab_home, !protection);
+        tint(R.id.tab_protection, protection);
+        render();
+    }
+
+    private void tint(int id, boolean selected) {
+        Button b = findViewById(id);
+        int color = getColor(selected ? R.color.accent : R.color.muted);
+        b.setTextColor(color);
+        b.setCompoundDrawableTintList(ColorStateList.valueOf(color));
+        b.setSelected(selected);
     }
 
     @Override
@@ -81,198 +144,181 @@ public class MainActivity extends Activity {
         super.onPause();
     }
 
-    private void render() {
-        boolean enabled = store.enabled();
-        boolean active = enabled && HisnVpnService.running;
-        OffTimer timer = store.offTimer();
+    // ---- drawing the state ----------------------------------------------------------------
 
-        text(R.id.status, active ? R.string.status_on
-            : enabled ? R.string.status_interrupted : R.string.status_off);
-        findViewById(R.id.header).setBackgroundResource(
-            active ? R.drawable.header_on : R.drawable.header_off);
-        if (!active) {
-            text(R.id.detail, enabled ? R.string.detail_interrupted : R.string.detail_off);
-        } else if (timer.state == OffTimer.State.WAITING) {
-            long s = (timer.remaining + 999) / 1000;
-            text(R.id.detail, getString(R.string.detail_waiting, String.format(
-                Locale.ROOT, "\u2066%d:%02d:%02d\u2069", s / 3600, s / 60 % 60, s % 60)));
-        } else if (timer.state == OffTimer.State.READY) {
-            text(R.id.detail, R.string.detail_ready);
-        } else {
-            text(R.id.detail, getString(R.string.detail_on, store.blocked()));
+    private boolean active() {
+        return store.enabled() && HisnVpnService.running;
+    }
+
+    private List<Step> steps() {
+        List<Step> steps = new ArrayList<>();
+        steps.add(new Step(R.id.step_vpn, R.string.step_vpn, R.string.step_vpn_detail,
+            active(), this::turnOn));
+        steps.add(new Step(R.id.step_guard, R.string.step_guard, R.string.step_guard_detail,
+            GuardService.active(), this::enableGuard));
+        steps.add(new Step(R.id.step_admin, R.string.step_admin, R.string.step_admin_detail,
+            isAdmin(), this::requestAdmin));
+        if (Build.VERSION.SDK_INT >= 29) { // older versions cannot tell whether it is on
+            steps.add(new Step(R.id.step_always_on, R.string.step_always_on,
+                R.string.step_always_on_detail, HisnVpnService.alwaysOn,
+                () -> open(new Intent(Settings.ACTION_VPN_SETTINGS))));
         }
+        steps.add(new Step(R.id.step_lock, R.string.step_lock, R.string.step_lock_detail,
+            store.locked(), this::lock));
+        return steps;
+    }
 
-        text(R.id.primary, !active ? (enabled ? R.string.restart : R.string.turn_on)
-            : timer.state == OffTimer.State.NONE ? R.string.request_off : R.string.keep_on);
-        // If the VPN cannot start, the way out must still work.
-        boolean stuck = enabled && !active && timer.state == OffTimer.State.NONE;
-        show(R.id.turn_off, enabled && timer.state == OffTimer.State.READY || stuck);
-        text(R.id.turn_off, stuck ? R.string.request_off : R.string.turn_off);
+    private void render() {
+        if (findViewById(R.id.home) == null) return;
+        List<Step> steps = steps();
+        if (onProtection) renderProtection(steps);
+        else renderHome(steps);
+    }
 
+    private void renderHome(List<Step> steps) {
         int days = store.streakDays();
         int level = Streak.level(days);
         String[] levels = getResources().getStringArray(R.array.levels);
-        text(R.id.streak_days, String.valueOf(days));
-        text(R.id.resisted, String.valueOf(store.resisted()));
-        text(R.id.level, level + 1 < levels.length
-            ? getString(R.string.level_next, levels[level], levels[level + 1],
-                Streak.LEVELS[level + 1], store.bestDays())
-            : getString(R.string.level_last, levels[level], store.bestDays()));
-        show(R.id.slipped, enabled);
+        ((SceneView) findViewById(R.id.fortress))
+            .setFortress(Scene.hourNow(), level, Streak.progress(days));
+        text(R.id.days, days == 0 ? getString(R.string.days_none)
+            : Streak.days(days, "يومان"));
+        text(R.id.level, getString(R.string.level_now, levels[level]));
+        ((ProgressBar) findViewById(R.id.progress)).setProgress(Math.round(100 * Streak.progress(days)));
+        int left = level + 1 < levels.length ? Streak.LEVELS[level + 1] - days : 0;
+        text(R.id.next_level, left == 0 ? getString(R.string.last_level)
+            : getString(R.string.next_level, levels[level + 1], Streak.days(left, "يومين")));
 
+        OffTimer timer = store.offTimer();
+        Step next = null;
+        for (Step s : steps) if (next == null && !s.done && s.row != R.id.step_lock) next = s;
+        int status;
+        String detail;
+        int primary = 0;
+        if (!store.enabled()) {
+            status = R.string.status_off;
+            detail = getString(R.string.detail_off);
+            primary = R.string.turn_on;
+        } else if (!HisnVpnService.running) {
+            status = R.string.status_broken;
+            detail = getString(R.string.detail_broken);
+            primary = R.string.repair;
+        } else if (timer.state == OffTimer.State.WAITING) {
+            status = R.string.status_waiting;
+            long s = (timer.remaining + 999) / 1000;
+            detail = getString(R.string.detail_waiting, String.format(
+                Locale.ROOT, "\u2066%d:%02d:%02d\u2069", s / 3600, s / 60 % 60, s % 60));
+            primary = R.string.keep_on;
+        } else if (timer.state == OffTimer.State.READY) {
+            status = R.string.status_can_stop;
+            detail = getString(R.string.detail_can_stop);
+            primary = R.string.keep_on;
+        } else if (store.locked()) {
+            status = R.string.status_locked;
+            detail = getString(R.string.detail_locked);
+        } else if (next != null) {
+            status = R.string.status_partial;
+            detail = getString(R.string.detail_partial, getString(next.title));
+            primary = R.string.continue_setup;
+        } else {
+            status = R.string.status_ready;
+            detail = getString(R.string.detail_ready);
+            primary = R.string.lock;
+        }
+        text(R.id.status, getString(status));
+        text(R.id.detail, detail);
+        show(R.id.primary, primary != 0);
+        if (primary != 0) text(R.id.primary, getString(primary));
+        show(R.id.turn_off, timer.state == OffTimer.State.READY);
+
+        text(R.id.resisted, String.valueOf(store.resisted()));
+        text(R.id.best, String.valueOf(store.bestDays()));
+        text(R.id.blocked, String.valueOf(store.blocked()));
         String reason = store.reason();
         text(R.id.reason, reason.isEmpty() ? getString(R.string.reason_empty) : reason);
-        step(R.id.guard, GuardService.active(), R.string.guard);
-        step(R.id.scan, GuardService.active() && store.scanImages(), R.string.scan);
-        show(R.id.scan, Build.VERSION.SDK_INT >= 30);
-        step(R.id.lock, store.locked(), store.locked() ? R.string.locked : R.string.lock);
-        show(R.id.lock, enabled);
-
-        text(R.id.delay, getString(R.string.delay, delayName(store.delayHours())));
-        step(R.id.always_on, HisnVpnService.alwaysOn, R.string.always_on);
-        show(R.id.always_on, active);
-        show(R.id.lockdown, HisnVpnService.lockdown);
-        step(R.id.admin, isAdmin(), R.string.admin);
-        show(R.id.private_dns, hasStrictPrivateDns());
-
-        Set<String> custom = new TreeSet<>(store.custom());
-        show(R.id.custom_list, !custom.isEmpty());
-        text(R.id.custom_list, String.join("\n", custom));
+        show(R.id.slipped, store.enabled());
     }
+
+    private void renderProtection(List<Step> steps) {
+        int done = 0;
+        show(R.id.step_always_on, false);
+        for (Step s : steps) {
+            if (s.done) done++;
+            row(s.row, s.done ? R.drawable.state_done : R.drawable.state_open,
+                getString(s.title), getString(s.detail), s.done ? null : s.action);
+        }
+        text(R.id.steps_title, done == steps.size() ? getString(R.string.steps_complete)
+            : getString(R.string.steps_title, String.valueOf(done), String.valueOf(steps.size())));
+        text(R.id.steps_detail, getString(R.string.steps_detail));
+
+        show(R.id.warning_dns, false);
+        if (hasStrictPrivateDns(this)) {
+            row(R.id.warning_dns, R.drawable.state_warning, getString(R.string.warning_dns),
+                getString(R.string.warning_dns_detail),
+                () -> open(new Intent(Settings.ACTION_WIRELESS_SETTINGS)));
+        }
+        show(R.id.warning_lockdown, false);
+        if (HisnVpnService.lockdown) {
+            row(R.id.warning_lockdown, R.drawable.state_warning, getString(R.string.warning_lockdown),
+                getString(R.string.warning_lockdown_detail),
+                () -> open(new Intent(Settings.ACTION_VPN_SETTINGS)));
+        }
+
+        boolean canScan = Build.VERSION.SDK_INT >= 30;
+        show(R.id.scan, false);
+        if (canScan) {
+            boolean on = store.scanImages() && GuardService.active();
+            row(R.id.scan, on ? R.drawable.state_done : R.drawable.state_open,
+                getString(R.string.scan), getString(on ? R.string.scan_on
+                    : GuardService.active() ? R.string.scan_off : R.string.scan_needs_guard),
+                this::toggleScan);
+        }
+        row(R.id.delay, 0, getString(R.string.delay), delayName(store.delayHours()), this::chooseDelay);
+        Set<String> custom = new TreeSet<>(store.custom());
+        row(R.id.custom, 0, getString(R.string.custom), custom.isEmpty()
+            ? getString(R.string.custom_none) : "\u2068" + String.join("، ", custom) + "\u2069",
+            this::editCustom);
+        show(R.id.request_off, store.enabled() && store.offTimer().state == OffTimer.State.NONE);
+    }
+
+    private void row(int id, int state, String title, String detail, Runnable action) {
+        View row = findViewById(id);
+        row.setVisibility(View.VISIBLE);
+        ImageView icon = row.findViewById(R.id.row_state);
+        icon.setVisibility(state == 0 ? View.GONE : View.VISIBLE);
+        if (state != 0 && !Integer.valueOf(state).equals(icon.getTag())) {
+            icon.setImageResource(state);
+            icon.setTag(state);
+        }
+        text(row.findViewById(R.id.row_title), title);
+        text(row.findViewById(R.id.row_detail), detail);
+        row.findViewById(R.id.row_chevron).setVisibility(action == null ? View.INVISIBLE : View.VISIBLE);
+        row.setOnClickListener(action == null ? null : v -> action.run());
+        row.setClickable(action != null);
+    }
+
+    // ---- steps ----------------------------------------------------------------------------
 
     private void onPrimary() {
-        if (!store.enabled() || !HisnVpnService.running) {
-            Intent consent = VpnService.prepare(this);
-            if (consent == null) startProtection();
-            else startActivityForResult(consent, REQUEST_VPN);
+        if (!active()) {
+            turnOn();
         } else if (store.offTimer().state != OffTimer.State.NONE) {
             store.cancelOff();
-            render();
         } else {
-            confirmRequest();
-        }
-    }
-
-    private void confirmRequest() {
-        new AlertDialog.Builder(this)
-            .setTitle(R.string.request_title)
-            .setMessage(getString(R.string.request_message, delayName(store.delayHours())))
-            .setPositiveButton(R.string.keep_on, null)
-            .setNegativeButton(R.string.request_confirm, (d, w) -> {
-                store.requestOff();
-                render();
-            })
-            .show();
-    }
-
-    /** The last step before turning off: every sentence is typed by hand, in order. */
-    private void pledge(int index) {
-        if (store.offTimer().state != OffTimer.State.READY) return;
-        String[] sentences = getResources().getStringArray(R.array.pledge);
-        if (index == sentences.length) {
-            turnOff();
-            return;
-        }
-        EditText input = new EditText(this);
-        input.setSaveEnabled(false);
-        input.setFilters(new InputFilter[] {(src, start, end, dest, ds, de) ->
-            (end - start) - (de - ds) > MAX_INSERT ? "" : null}); // refuses a pasted sentence
-        AlertDialog dialog = new AlertDialog.Builder(this)
-            .setTitle(getString(R.string.pledge_title, index + 1, sentences.length))
-            .setMessage(sentences[index])
-            .setView(input)
-            .setPositiveButton(R.string.keep_on, (d, w) -> {
-                store.cancelOff();
-                render();
-            })
-            .setNegativeButton(R.string.pledge_next, null)
-            .setCancelable(false) // a stray touch must not throw the typing away
-            .create();
-        dialog.show();
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> {
-            if (sameText(input.getText().toString(), sentences[index])) {
-                dialog.dismiss();
-                pledge(index + 1);
-            } else {
-                toast(R.string.pledge_wrong);
+            for (Step s : steps()) {
+                if (!s.done) {
+                    s.action.run();
+                    break;
+                }
             }
-        });
-    }
-
-    private static boolean sameText(String typed, String wanted) {
-        return typed.trim().replaceAll("\\s+", " ").equals(wanted);
-    }
-
-    private void enableGuard() {
-        if (GuardService.active()) return;
-        AlertDialog.Builder b = new AlertDialog.Builder(this)
-            .setTitle(R.string.guard)
-            .setMessage(Build.VERSION.SDK_INT >= 33
-                ? getString(R.string.guard_why) + "\n\n" + getString(R.string.guard_restricted)
-                : getString(R.string.guard_why))
-            .setPositiveButton(R.string.open_settings, (d, w) ->
-                open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-        if (Build.VERSION.SDK_INT >= 33) {
-            b.setNeutralButton(R.string.open_app_info, (d, w) ->
-                open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.fromParts("package", getPackageName(), null))));
         }
-        b.show();
+        render();
     }
 
-    private void toggleScan() {
-        if (store.scanImages() && !GuardService.active()) {
-            enableGuard(); // already wanted, but it cannot work yet
-        } else if (store.scanImages() && store.locked()) {
-            toast(R.string.scan_locked);
-        } else {
-            store.setScanImages(!store.scanImages());
-            render();
-        }
-    }
-
-    private void lock() {
-        if (store.locked()) return;
-        if (!HisnVpnService.running || !GuardService.active() || !isAdmin()) {
-            toast(R.string.lock_needs);
-            return;
-        }
-        new AlertDialog.Builder(this)
-            .setTitle(R.string.lock)
-            .setMessage(getString(R.string.lock_message, delayName(store.delayHours())))
-            .setPositiveButton(R.string.lock_confirm, (d, w) -> {
-                store.lock();
-                render();
-            })
-            .setNegativeButton(R.string.cancel, null)
-            .show();
-    }
-
-    private void slipped() {
-        new AlertDialog.Builder(this)
-            .setTitle(R.string.slipped_title)
-            .setMessage(R.string.slipped_message)
-            .setPositiveButton(R.string.slipped_confirm, (d, w) -> {
-                store.endStreak();
-                render();
-            })
-            .setNegativeButton(R.string.cancel, null)
-            .show();
-    }
-
-    private void editReason() {
-        EditText input = new EditText(this);
-        input.setText(store.reason());
-        input.setHint(R.string.reason_hint);
-        new AlertDialog.Builder(this)
-            .setTitle(R.string.reason_title)
-            .setView(input)
-            .setPositiveButton(R.string.save, (d, w) -> {
-                store.setReason(input.getText().toString().trim());
-                render();
-            })
-            .setNegativeButton(R.string.cancel, null)
-            .show();
+    private void turnOn() {
+        Intent consent = VpnService.prepare(this);
+        if (consent == null) startProtection();
+        else startActivityForResult(consent, REQUEST_VPN);
     }
 
     @Override
@@ -291,68 +337,43 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void turnOff() {
-        if (store.offTimer().state != OffTimer.State.READY) return;
-        store.setEnabled(false);
-        HisnVpnService.send(this, HisnVpnService.ACTION_STOP);
-        render();
-    }
-
-    private void chooseDelay() {
-        String[] names = new String[DELAYS.length];
-        int current = -1;
-        for (int i = 0; i < DELAYS.length; i++) {
-            names[i] = delayName(DELAYS[i]);
-            if (DELAYS[i] == store.delayHours()) current = i;
+    private void enableGuard() {
+        boolean restricted = Build.VERSION.SDK_INT >= 33;
+        Sheet s = new Sheet(this, getString(R.string.step_guard), restricted
+            ? getString(R.string.guard_text) + "\n\n" + getString(R.string.guard_restricted)
+            : getString(R.string.guard_text));
+        s.primary(getString(R.string.guard_open), () -> {
+            open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            return true;
+        });
+        if (restricted) {
+            s.secondary(getString(R.string.open_app_info), () -> {
+                open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", getPackageName(), null)));
+                return true;
+            });
         }
-        new AlertDialog.Builder(this)
-            .setTitle(R.string.delay_title)
-            .setSingleChoiceItems(names, current, (d, i) -> {
-                if (store.enabled() && DELAYS[i] < store.delayHours()) {
-                    toast(R.string.delay_only_longer);
-                } else {
-                    store.setDelayHours(DELAYS[i]);
-                    render();
-                }
-                d.dismiss();
-            })
-            .show();
+        s.show();
     }
 
-    private void addCustom() {
-        EditText input = findViewById(R.id.domain);
-        String domain = DomainFilter.normalize(input.getText().toString());
-        if (domain == null) {
-            toast(R.string.bad_domain);
+    private void requestAdmin() {
+        open(new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+            .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminName())
+            .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.admin_why)));
+    }
+
+    private void lock() {
+        if (!active() || !GuardService.active() || !isAdmin()) {
+            toast(R.string.lock_needs);
             return;
         }
-        Set<String> custom = store.custom();
-        custom.add(domain);
-        store.setCustom(custom);
-        input.setText("");
-        customChanged();
-    }
-
-    private void removeCustom() {
-        if (store.enabled()) {
-            toast(R.string.remove_locked);
-            return;
-        }
-        String[] items = new TreeSet<>(store.custom()).toArray(new String[0]);
-        new AlertDialog.Builder(this)
-            .setTitle(R.string.remove_title)
-            .setItems(items, (d, i) -> {
-                Set<String> custom = store.custom();
-                custom.remove(items[i]);
-                store.setCustom(custom);
-                customChanged();
-            })
-            .show();
-    }
-
-    private void customChanged() {
-        if (HisnVpnService.running) HisnVpnService.send(this, HisnVpnService.ACTION_RELOAD);
-        render();
+        new Sheet(this, getString(R.string.lock),
+            getString(R.string.lock_text, delayName(store.delayHours())))
+            .primary(getString(R.string.lock_confirm), () -> {
+                store.lock();
+                render();
+                return true;
+            }).show();
     }
 
     private ComponentName adminName() {
@@ -363,17 +384,163 @@ public class MainActivity extends Activity {
         return getSystemService(DevicePolicyManager.class).isAdminActive(adminName());
     }
 
-    private void requestAdmin() {
-        if (isAdmin()) return;
-        open(new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
-            .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminName())
-            .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.admin_why)));
+    // ---- turning off ----------------------------------------------------------------------
+
+    /** Works even when the VPN cannot start, so that nobody is locked in by a fault. */
+    private void requestOff() {
+        new Sheet(this, getString(R.string.off_title),
+            getString(R.string.off_text, delayName(store.delayHours())))
+            .primary(getString(R.string.keep_on), null)
+            .secondary(getString(R.string.off_confirm), () -> {
+                store.requestOff();
+                select(false);
+                return true;
+            }).show();
     }
 
+    /** The last step before turning off: every sentence is typed by hand, in order. */
+    private void pledge(int index) {
+        if (store.offTimer().state != OffTimer.State.READY) return;
+        String[] sentences = getResources().getStringArray(R.array.pledge);
+        if (index == sentences.length) {
+            store.setEnabled(false);
+            HisnVpnService.send(this, HisnVpnService.ACTION_STOP);
+            render();
+            return;
+        }
+        Sheet s = pledgeSheet(index, sentences);
+        s.show();
+        s.input.requestFocus();
+    }
+
+    Sheet pledgeSheet(int index, String[] sentences) {
+        Sheet s = new Sheet(this, getString(R.string.pledge_title,
+            String.valueOf(index + 1), String.valueOf(sentences.length)),
+            sentences[index]).input("", 0).sticky();
+        ((TextView) s.view.findViewById(R.id.sheet_text)).setTextColor(getColor(R.color.ink));
+        s.input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        s.input.setSaveEnabled(false);
+        s.input.setFilters(new InputFilter[] {(src, start, end, dest, ds, de) ->
+            (end - start) - (de - ds) > MAX_INSERT ? "" : null}); // refuses a pasted sentence
+        s.primary(getString(R.string.pledge_next), () -> {
+            if (!sameText(s.input.getText().toString(), sentences[index])) {
+                s.error(R.string.pledge_wrong);
+                return false;
+            }
+            handler.post(() -> pledge(index + 1));
+            return true;
+        });
+        return s.secondary(getString(R.string.keep_on), () -> {
+            store.cancelOff();
+            render();
+            return true;
+        });
+    }
+
+    private static boolean sameText(String typed, String wanted) {
+        return typed.trim().replaceAll("\\s+", " ").equals(wanted);
+    }
+
+    // ---- options --------------------------------------------------------------------------
+
+    private void toggleScan() {
+        if (!GuardService.active()) {
+            enableGuard();
+        } else if (store.scanImages() && store.locked()) {
+            toast(R.string.scan_locked);
+        } else {
+            store.setScanImages(!store.scanImages());
+            render();
+        }
+    }
+
+    private void chooseDelay() {
+        delaySheet().show();
+    }
+
+    Sheet delaySheet() {
+        Sheet s = new Sheet(this, getString(R.string.delay), getString(R.string.delay_only_longer));
+        s.view.findViewById(R.id.sheet_text).setVisibility(store.enabled() ? View.VISIBLE : View.GONE);
+        for (int hours : DELAYS) {
+            if (store.enabled() && hours < store.delayHours()) continue;
+            s.choice(delayName(hours), hours == store.delayHours(), () -> {
+                store.setDelayHours(hours);
+                render();
+                return true;
+            });
+        }
+        return s;
+    }
+
+    private void editCustom() {
+        Sheet s = new Sheet(this, getString(R.string.custom), getString(R.string.custom_text))
+            .input("", R.string.custom_hint);
+        s.input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        if (!store.enabled()) {
+            for (String domain : new TreeSet<>(store.custom())) {
+                s.choice(getString(R.string.custom_remove, "\u2066" + domain + "\u2069"), true, () -> {
+                    Set<String> custom = store.custom();
+                    custom.remove(domain);
+                    saveCustom(custom);
+                    return true;
+                });
+            }
+        }
+        s.primary(getString(R.string.custom_add), () -> {
+            String domain = DomainFilter.normalize(s.input.getText().toString());
+            if (domain == null) {
+                s.error(R.string.custom_bad);
+                return false;
+            }
+            Set<String> custom = store.custom();
+            custom.add(domain);
+            saveCustom(custom);
+            return true;
+        }).show();
+    }
+
+    private void saveCustom(Set<String> custom) {
+        store.setCustom(custom);
+        if (HisnVpnService.running) HisnVpnService.send(this, HisnVpnService.ACTION_RELOAD);
+        render();
+    }
+
+    private void editReason() {
+        Sheet s = new Sheet(this, getString(R.string.reason_title), getString(R.string.reason_text))
+            .input(store.reason(), R.string.reason_hint);
+        s.primary(getString(R.string.save), () -> {
+            store.setReason(s.input.getText().toString().trim());
+            render();
+            return true;
+        }).show();
+    }
+
+    private void slipped() {
+        new Sheet(this, getString(R.string.slipped_title), getString(R.string.slipped_text))
+            .primary(getString(R.string.slipped_confirm), () -> {
+                store.endStreak();
+                render();
+                return true;
+            }).show();
+    }
+
+    /** Shows the reminder without the wait and without counting it. */
+    private void preview() {
+        Dialog d = new Dialog(this, android.R.style.Theme_Material_NoActionBar_Fullscreen);
+        Cover cover = new Cover(this, store, Cover.Kind.SITE, d::dismiss, null);
+        for (int i = 0; i <= Cover.Kind.SITE.seconds; i++) cover.tick();
+        ((Button) cover.view.findViewById(R.id.done)).setText(R.string.close);
+        d.setContentView(cover.view);
+        d.show();
+    }
+
+    // ---- helpers --------------------------------------------------------------------------
+
     /** A private DNS provider chosen by name makes Android skip the VPN's DNS server. */
-    private boolean hasStrictPrivateDns() {
+    static boolean hasStrictPrivateDns(Context context) {
         if (Build.VERSION.SDK_INT < 28) return false;
-        ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+        ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
         for (Network n : cm.getAllNetworks()) {
             LinkProperties l = cm.getLinkProperties(n);
             if (l != null && l.getPrivateDnsServerName() != null) return true;
@@ -394,17 +561,12 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void step(int id, boolean done, int text) {
-        text(id, (done ? "✓  " : "○  ") + getString(text));
-    }
-
-    private void text(int id, int text) {
-        text(id, getString(text));
+    private void text(int id, String text) {
+        text((TextView) findViewById(id), text);
     }
 
     /** Leaves unchanged text alone, so the refresh every second does not disturb screen readers. */
-    private void text(int id, String text) {
-        TextView v = findViewById(id);
+    private static void text(TextView v, String text) {
         if (!text.contentEquals(v.getText())) v.setText(text);
     }
 

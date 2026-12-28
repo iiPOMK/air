@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/page"
+    android:layoutDirection="rtl"
+    android:textDirection="rtl">
+
+    <com.hisn.app.SceneView
+        android:id="@+id/welcome_scene"
+        android:layout_width="match_parent"
+        android:layout_height="340dp" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:id="@+id/welcome_sheet"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="312dp"
+            android:background="@drawable/sheet"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                style="@style/Text"
+                android:fontFamily="@font/alexandria_bold"
+                android:text="@string/welcome_title"
+                android:textSize="26sp" />
+
+            <TextView
+                style="@style/Text"
+                android:layout_marginTop="10dp"
+                android:text="@string/welcome_text"
+                android:textColor="@color/muted"
+                android:textSize="16sp" />
+
+            <TextView
+                style="@style/Text"
+                android:layout_marginTop="22dp"
+                android:fontFamily="@font/alexandria_bold"
+                android:labelFor="@+id/welcome_reason"
+                android:text="@string/reason_title" />
+
+            <EditText
+                android:id="@+id/welcome_reason"
+                style="@style/Text"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/field"
+                android:hint="@string/reason_hint"
+                android:importantForAutofill="no"
+                android:inputType="textCapSentences|textMultiLine"
+                android:minHeight="56dp"
+                android:padding="16dp"
+                android:textColorHint="@color/muted"
+                android:textSize="17sp" />
+
+            <Button
+                android:id="@+id/welcome_start"
+                style="@style/Button"
+                android:layout_marginTop="18dp"
+                android:text="@string/welcome_start" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

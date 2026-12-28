@@ -75,6 +75,15 @@ public class DomainFilterTest {
     }
 
     @Test
+    public void blocksWaysAround() {
+        for (String h : new String[] {"www.croxyproxy.com", "eu0.sec-tunnel.com",
+            "www-spankbang-com.translate.goog", "e--hentai-org.translate.goog"}) {
+            assertEquals(h, DomainFilter.BLOCK, filter.decide(h));
+        }
+        assertEquals(DomainFilter.FORWARD, filter.decide("www-bbc-co-uk.translate.goog"));
+    }
+
+    @Test
     public void normalizesInput() {
         assertEquals("example.com", DomainFilter.normalize(" https://www.Example.com:443/a?b "));
         assertEquals("a.example.com", DomainFilter.normalize("a.example.com"));

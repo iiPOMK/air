@@ -1,190 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/page"
     android:layoutDirection="rtl"
+    android:orientation="vertical"
     android:textDirection="rtl">
 
-    <LinearLayout
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
-        <LinearLayout
-            android:id="@+id/header"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_horizontal"
-            android:orientation="vertical"
-            android:padding="24dp">
+        <include
+            android:id="@+id/home"
+            layout="@layout/home" />
 
-            <ImageView
-                android:layout_width="72dp"
-                android:layout_height="72dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_shield" />
+        <include
+            android:id="@+id/protection"
+            layout="@layout/protection" />
+    </FrameLayout>
 
-            <TextView
-                android:id="@+id/status"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:textColor="#FFFFFF"
-                android:textSize="26sp"
-                android:textStyle="bold" />
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/line" />
 
-            <TextView
-                android:id="@+id/detail"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:gravity="center"
-                android:textColor="#FFFFFF"
-                android:textSize="16sp" />
-
-            <Button
-                android:id="@+id/primary"
-                style="@style/Step"
-                android:layout_marginTop="20dp"
-                android:background="@drawable/button_light"
-                android:gravity="center"
-                android:textAlignment="center"
-                android:textColor="#17231F"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/turn_off"
-                style="@style/Step"
-                android:background="@android:color/transparent"
-                android:gravity="center"
-                android:text="@string/turn_off"
-                android:textAlignment="center"
-                android:textColor="#FFFFFF" />
-        </LinearLayout>
+    <LinearLayout
+        android:id="@+id/tabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
 
         <Button
-            android:id="@+id/private_dns"
-            style="@style/Step"
-            android:layout_marginTop="12dp"
-            android:textColor="@color/warning"
-            android:text="@string/private_dns" />
-
-        <TextView
-            android:id="@+id/lockdown"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/lockdown"
-            android:textAlignment="viewStart"
-            android:textColor="@color/warning"
-            android:textSize="16sp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/card"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:baselineAligned="false">
-
-                <LinearLayout style="@style/Counter">
-                    <TextView android:id="@+id/streak_days" style="@style/CounterNumber" />
-                    <TextView style="@style/CounterLabel" android:text="@string/streak_label" />
-                </LinearLayout>
-
-                <LinearLayout style="@style/Counter">
-                    <TextView android:id="@+id/resisted" style="@style/CounterNumber" />
-                    <TextView style="@style/CounterLabel" android:text="@string/resisted_label" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/level"
-                style="@style/CounterLabel"
-                android:layout_marginTop="12dp"
-                android:textColor="@color/ink" />
-
-            <Button
-                android:id="@+id/slipped"
-                style="@style/Step"
-                android:layout_marginBottom="0dp"
-                android:background="@android:color/transparent"
-                android:gravity="center"
-                android:text="@string/slipped"
-                android:textAlignment="center"
-                android:textColor="@color/muted"
-                android:textSize="14sp" />
-        </LinearLayout>
-
-        <TextView style="@style/Heading" android:text="@string/reason_title" />
-
-        <Button android:id="@+id/reason" style="@style/Step" />
-
-        <TextView style="@style/Heading" android:text="@string/settings_title" />
-
-        <Button android:id="@+id/guard" style="@style/Step" />
-
-        <Button android:id="@+id/scan" style="@style/Step" />
-
-        <Button android:id="@+id/always_on" style="@style/Step" />
-
-        <Button android:id="@+id/admin" style="@style/Step" />
-
-        <Button android:id="@+id/delay" style="@style/Step" />
+            android:id="@+id/tab_home"
+            style="@style/Tab"
+            android:drawableTop="@drawable/ic_fort"
+            android:text="@string/tab_home" />
 
         <Button
-            android:id="@+id/lock"
-            style="@style/Step"
-            android:textColor="@color/accent"
-            android:textStyle="bold" />
-
-        <TextView style="@style/Heading" android:text="@string/custom_title" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical">
-
-            <EditText
-                android:id="@+id/domain"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:hint="@string/custom_hint"
-                android:importantForAutofill="no"
-                android:inputType="textUri"
-                android:minHeight="48dp"
-                android:textColor="@color/ink"
-                android:textColorHint="@color/muted" />
-
-            <Button
-                android:id="@+id/add"
-                style="@style/Step"
-                android:layout_width="wrap_content"
-                android:layout_marginStart="12dp"
-                android:text="@string/add"
-                android:textColor="@color/accent"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <Button
-            android:id="@+id/custom_list"
-            style="@style/Step"
-            android:layout_marginTop="8dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:text="@string/privacy"
-            android:textAlignment="viewStart"
-            android:textColor="@color/muted"
-            android:textSize="14sp" />
+            android:id="@+id/tab_protection"
+            style="@style/Tab"
+            android:drawableTop="@drawable/ic_shield"
+            android:text="@string/tab_protection" />
     </LinearLayout>
-</ScrollView>
+</LinearLayout>

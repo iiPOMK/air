@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:overScrollMode="never">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="430dp">
+
+            <com.hisn.app.SceneView
+                android:id="@+id/fortress"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="52dp">
+
+                <TextView
+                    android:id="@+id/days"
+                    style="@style/Text.Cover"
+                    android:fontFamily="@font/alexandria_bold"
+                    android:shadowColor="#66000820"
+                    android:shadowDy="2"
+                    android:shadowRadius="12"
+                    android:textSize="46sp" />
+
+                <TextView
+                    android:id="@+id/level"
+                    style="@style/Text.Cover"
+                    android:layout_marginTop="4dp"
+                    android:shadowColor="#99000820"
+                    android:shadowDy="1"
+                    android:shadowRadius="8" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="-28dp"
+            android:background="@drawable/sheet"
+            android:orientation="vertical"
+            android:paddingStart="22dp"
+            android:paddingTop="24dp"
+            android:paddingEnd="22dp"
+            android:paddingBottom="28dp">
+
+            <TextView
+                android:id="@+id/status"
+                style="@style/Text"
+                android:fontFamily="@font/alexandria_bold"
+                android:textSize="20sp" />
+
+            <TextView
+                android:id="@+id/detail"
+                style="@style/Text"
+                android:layout_marginTop="6dp"
+                android:textColor="@color/muted" />
+
+            <Button
+                android:id="@+id/primary"
+                style="@style/Button"
+                android:layout_marginTop="18dp" />
+
+            <Button
+                android:id="@+id/turn_off"
+                style="@style/Button.Quiet"
+                android:layout_marginTop="6dp"
+                android:text="@string/turn_off"
+                android:textColor="@color/warning" />
+
+            <ProgressBar
+                android:id="@+id/progress"
+                style="@android:style/Widget.Material.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="10dp"
+                android:layout_marginTop="26dp"
+                android:importantForAccessibility="no"
+                android:max="100"
+                android:progressDrawable="@drawable/track" />
+
+            <TextView
+                android:id="@+id/next_level"
+                style="@style/Text.Small"
+                android:layout_marginTop="8dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="26dp"
+                android:baselineAligned="false">
+
+                <LinearLayout style="@style/Stat">
+                    <TextView android:id="@+id/resisted" style="@style/Text.Number" />
+                    <TextView style="@style/Text.Small" android:text="@string/stat_resisted" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/Stat">
+                    <TextView android:id="@+id/best" style="@style/Text.Number" />
+                    <TextView style="@style/Text.Small" android:text="@string/stat_best" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/Stat">
+                    <TextView android:id="@+id/blocked" style="@style/Text.Number" />
+                    <TextView style="@style/Text.Small" android:text="@string/stat_blocked" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/reason_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="26dp"
+                android:background="@drawable/field"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView style="@style/Text.Small" android:text="@string/reason_title" />
+
+                <TextView
+                    android:id="@+id/reason"
+                    style="@style/Text"
+                    android:layout_marginTop="6dp"
+                    android:textSize="18sp" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/preview"
+                style="@style/Button.Quiet"
+                android:layout_marginTop="14dp"
+                android:text="@string/preview" />
+
+            <Button
+                android:id="@+id/slipped"
+                style="@style/Button.Quiet"
+                android:text="@string/slipped"
+                android:textColor="@color/muted" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

@@ -12,23 +12,29 @@ import java.util.ArrayList;
 import java.util.List;
 import org.tensorflow.lite.Interpreter;
 
-/** Runs the NSFW image model on this phone. Pictures are neither stored nor sent. */
+/** Runs two NSFW image models on this phone. Pictures are neither stored nor sent. */
 final class ImageJudge implements AutoCloseable {
     private static final int SIZE = 224;
     // Output order of the model: drawing, hentai, neutral, porn, sexy.
     private static final int HENTAI = 1;
     private static final int PORN = 3;
-    private static final int SEXY = 4;
 
-    private final Interpreter model;
+    /** The second model is asked only when the first one is alarmed; both must agree. */
+    private final Interpreter first;
+    private final Interpreter second;
     private final ByteBuffer input =
         ByteBuffer.allocateDirect(SIZE * SIZE * 3 * 4).order(ByteOrder.nativeOrder());
     private final int[] pixels = new int[SIZE * SIZE];
 
     ImageJudge(Context context) throws IOException {
-        try (AssetFileDescriptor f = context.getAssets().openFd("nsfw.tflite");
+        first = load(context, "nsfw.tflite");
+        second = load(context, "nsfw2.tflite");
+    }
+
+    private static Interpreter load(Context context, String name) throws IOException {
+        try (AssetFileDescriptor f = context.getAssets().openFd(name);
              FileInputStream in = new FileInputStream(f.getFileDescriptor())) {
-            model = new Interpreter(
+            return new Interpreter(
                 in.getChannel().map(FileChannel.MapMode.READ_ONLY, f.getStartOffset(), f.getLength()),
                 new Interpreter.Options().setNumThreads(2));
         }
@@ -38,18 +44,26 @@ final class ImageJudge implements AutoCloseable {
     boolean isIndecent(Bitmap screen) {
         int side = Math.min(screen.getWidth(), screen.getHeight());
         for (int[] at : squares(screen.getWidth(), screen.getHeight(), side)) {
-            if (crossesLine(score(screen, at, side), true)) return true;
+            if (agree(screen, at, side, true)) return true;
         }
         for (int[] at : squares(screen.getWidth(), screen.getHeight(), side / 2)) {
-            if (crossesLine(score(screen, at, side / 2), false)) return true;
+            if (agree(screen, at, side / 2, false)) return true;
         }
         return false;
     }
 
-    /** A small crop shows less context, so the model has to be surer of it. */
+    private boolean agree(Bitmap screen, int[] at, int side, boolean large) {
+        prepare(screen, at, side);
+        return crossesLine(run(first), large) && crossesLine(run(second), large);
+    }
+
+    /**
+     * Measured on 1762 ordinary photos of people, cropped like a phone screen: asking both models
+     * for this much wrongly flags under 1% of them, where one model at 0.80 flagged 16%.
+     * A small crop shows less context, so the models have to be surer of it.
+     */
     static boolean crossesLine(float[] p, boolean large) {
-        float explicit = p[PORN] + p[HENTAI];
-        return large ? explicit >= 0.80f || p[SEXY] >= 0.92f : explicit >= 0.92f;
+        return p[PORN] + p[HENTAI] >= (large ? 0.90f : 0.98f);
     }
 
     /** Corners (x, y) of the fewest evenly spaced squares that cover the area. */
@@ -67,7 +81,7 @@ final class ImageJudge implements AutoCloseable {
         return all;
     }
 
-    private float[] score(Bitmap screen, int[] at, int side) {
+    private void prepare(Bitmap screen, int[] at, int side) {
         Bitmap crop = Bitmap.createBitmap(screen, at[0], at[1], side, side);
         Bitmap small = Bitmap.createScaledBitmap(crop, SIZE, SIZE, true);
         small.getPixels(pixels, 0, SIZE, 0, 0, SIZE, SIZE);
@@ -77,6 +91,9 @@ final class ImageJudge implements AutoCloseable {
             input.putFloat((p >> 8 & 0xff) / 255f);
             input.putFloat((p & 0xff) / 255f);
         }
+    }
+
+    private float[] run(Interpreter model) {
         input.rewind();
         float[][] out = new float[1][5];
         model.run(input, out);
@@ -85,6 +102,7 @@ final class ImageJudge implements AutoCloseable {
 
     @Override
     public void close() {
-        model.close();
+        first.close();
+        second.close();
     }
 }

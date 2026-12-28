@@ -43,6 +43,14 @@ final class DomainFilter {
         "trafficjunky.com", "trafficjunky.net", "juicyads.com", "trafficstars.com",
         "tsyndicate.com", "popads.net", "ero-advertising.com", "plugrush.com",
         "trafficfactory.biz", "crakrevenue.com");
+    /** Web proxies and browser VPNs that would fetch a blocked site for the person. */
+    private static final Set<String> PROXIES = Set.of(
+        "sec-tunnel.com", "croxyproxy.com", "croxyproxy.net", "croxy.network", "croxy.org",
+        "blockaway.net", "proxysite.com", "proxyium.com", "kproxy.com", "hidester.com",
+        "4everproxy.com", "genmirror.com", "proxyscrape.com", "hide.me", "hidemyass.com",
+        "whoer.net", "vpnbook.com", "filterbypass.me", "unblockvideos.com", "zend2.com",
+        "psiphon3.com", "psiphon.ca", "torproject.org", "ultrasurf.us");
+    private static final String TRANSLATED = ".translate.goog";
     private static final Pattern GOOGLE =
         Pattern.compile("www\\.google\\.(com|[a-z]{2}|com?\\.[a-z]{2})");
     private static final Set<String> YANDEX = Set.of(
@@ -75,6 +83,7 @@ final class DomainFilter {
     String decide(String rawHost) {
         String host = rawHost.toLowerCase(Locale.ROOT);
         if (matches(custom, host) || matches(DNS_BYPASS, host) || matches(UNSAFE_SEARCH, host)
+            || matches(PROXIES, host)
             || isAdult(host)) return BLOCK;
         if (GOOGLE.matcher(host).matches()) return "forcesafesearch.google.com";
         if (host.equals("bing.com") || host.equals("www.bing.com")) return "strict.bing.com";
@@ -93,6 +102,10 @@ final class DomainFilter {
     }
 
     private boolean isAdult(String host) {
+        if (host.endsWith(TRANSLATED)) { // example-site.com is served as example--site-com
+            return isAdult(host.substring(0, host.length() - TRANSLATED.length())
+                .replace("--", "\n").replace('-', '.').replace('\n', '-'));
+        }
         if (matches(ALLOWED, host)) return false;
         if (ADULT_TLDS.contains(host.substring(host.lastIndexOf('.') + 1))) return true;
         for (String k : KEYWORDS) if (host.contains(k)) return true;

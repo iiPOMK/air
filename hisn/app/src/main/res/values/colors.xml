@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="page">#F3F5F4</color>
-    <color name="surface">#FFFFFF</color>
-    <color name="ink">#17231F</color>
-    <color name="muted">#55645E</color>
-    <color name="accent">#0E6B52</color>
-    <color name="warning">#9A3B12</color>
-    <color name="brand">#0E6B52</color>
+    <color name="page">#FFFFFF</color>
+    <color name="field">#F0F3FA</color>
+    <color name="ink">#13203F</color>
+    <color name="muted">#566079</color>
+    <color name="accent">#23479A</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="gold">#A8690F</color>
+    <color name="warning">#A63A1E</color>
+    <color name="line">#DFE4F0</color>
+    <color name="brand">#23479A</color>
 </resources>

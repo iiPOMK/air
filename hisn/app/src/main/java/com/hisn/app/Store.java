@@ -11,6 +11,9 @@ import java.util.Set;
 final class Store {
     private static final long HOUR = 60 * 60 * 1000L;
 
+    private static volatile String excusedApp;
+    private static volatile long excusedUntil;
+
     private final Context context;
     private final SharedPreferences prefs;
 
@@ -99,6 +102,47 @@ final class Store {
         if (enabled()) e.putLong("streak_start", System.currentTimeMillis());
         else e.remove("streak_start");
         e.apply();
+    }
+
+    boolean welcomed() {
+        return prefs.getBoolean("welcomed", false);
+    }
+
+    void setWelcomed() {
+        prefs.edit().putBoolean("welcomed", true).apply();
+    }
+
+    /** Which reminder view comes next, so that the same one never shows twice in a row. */
+    int nextView(int count) {
+        int view = prefs.getInt("next_view", 0) % count;
+        prefs.edit().putInt("next_view", view + 1).apply();
+        return view;
+    }
+
+    int nextVerse(int count) {
+        int verse = prefs.getInt("next_verse", 0) % count;
+        prefs.edit().putInt("next_verse", verse + 1).apply();
+        return verse;
+    }
+
+    boolean canReportFalseAlarm() {
+        return prefs.getLong("alarm_day", 0) != today() || prefs.getInt("alarm_count", 0) < 2;
+    }
+
+    /** Leaves one app unchecked for five minutes; twice a day at most, or it would be a way out. */
+    void falseAlarm(String app) {
+        int count = prefs.getLong("alarm_day", 0) == today() ? prefs.getInt("alarm_count", 0) : 0;
+        prefs.edit().putLong("alarm_day", today()).putInt("alarm_count", count + 1).apply();
+        excusedApp = app;
+        excusedUntil = SystemClock.elapsedRealtime() + 5 * 60 * 1000;
+    }
+
+    boolean isExcused(String app) {
+        return app.equals(excusedApp) && SystemClock.elapsedRealtime() < excusedUntil;
+    }
+
+    private static long today() {
+        return java.time.LocalDate.now().toEpochDay();
     }
 
     void interrupted() {

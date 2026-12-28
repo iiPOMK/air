@@ -1,106 +1,156 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">حِصن</string>
-    <string name="status_on">الحماية شغّالة</string>
+    <string name="tab_home">حصني</string>
+    <string name="tab_protection">الحماية</string>
+
+    <!-- Welcome -->
+    <string name="welcome_title">ابنِ حصنك</string>
+    <string name="welcome_text">حِصن يحجب المواقع الإباحية ويذكّرك بالله وقت الضعف. كل يوم تثبت فيه يرتفع حصنك حجرًا.</string>
+    <string name="reason_title">لماذا بدأت؟</string>
+    <string name="reason_hint">مثال: أريد أن أرضي ربي</string>
+    <string name="reason_empty">اكتب سببك هنا، وسيظهر لك وقت الضعف.</string>
+    <string name="reason_text">سيظهر لك هذا في شاشة التذكير. لا يراه أحد غيرك.</string>
+    <string name="welcome_start">ابدأ البناء</string>
+
+    <!-- Home -->
+    <string name="days_none">اليوم الأول</string>
+    <string name="level_now">مرحلة البناء: %1$s</string>
+    <string name="next_level">التالي: %1$s، بعد %2$s</string>
+    <string name="last_level">اكتمل حصنك. حافظ عليه.</string>
     <string name="status_off">الحماية متوقفة</string>
-    <string name="status_interrupted">الحماية انقطعت</string>
-    <string name="detail_on">محاولات فتح محجوبة: %1$d</string>
-    <string name="detail_off">شغّلها، وتنحجب المواقع الإباحية في كل المتصفحات والتطبيقات.</string>
-    <string name="detail_interrupted">توقفت من إعدادات التلفون أو بسبب تطبيق VPN ثاني.</string>
-    <string name="detail_waiting">باقي %1$s قبل ما تقدر توقفها. الرغبة تمرّ، اصبر عليها.</string>
-    <string name="detail_ready">تقدر توقف الحماية الآن. إذا ما وقفتها خلال ساعة، يُلغى الطلب.</string>
+    <string name="status_broken">انقطعت الحماية</string>
+    <string name="status_partial">الحماية تعمل، وبقيت خطوات</string>
+    <string name="status_ready">الحماية كاملة، والحصن غير مقفل</string>
+    <string name="status_locked">حصنك مقفل ومحمي</string>
+    <string name="status_waiting">طلب الإيقاف قيد الانتظار</string>
+    <string name="status_can_stop">انتهت مدة الانتظار</string>
+    <string name="detail_off">شغّلها لتُحجب المواقع الإباحية في كل تطبيقات الهاتف.</string>
+    <string name="detail_broken">أوقفها تطبيق VPN آخر أو إعدادات الهاتف.</string>
+    <string name="detail_partial">الخطوة التالية: %1$s.</string>
+    <string name="detail_ready">أقفل الحصن حتى لا تُوقَف الحماية في لحظة ضعف.</string>
+    <string name="detail_locked">لا يمكن إيقاف الحماية إلا بالانتظار ثم كتابة التعهد.</string>
+    <string name="detail_waiting">بقي %1$s. الحجب يعمل، وفتح موقع إباحي يعيد المدة من أولها.</string>
+    <string name="detail_can_stop">يمكنك إيقاف الحماية خلال ساعة، وبعدها يُلغى الطلب.</string>
     <string name="turn_on">شغّل الحماية</string>
-    <string name="restart">رجّع الحماية</string>
-    <string name="request_off">أريد إيقاف الحماية</string>
-    <string name="keep_on">خلّي الحماية شغّالة</string>
+    <string name="repair">أعد تشغيل الحماية</string>
+    <string name="continue_setup">أكمل الخطوة التالية</string>
+    <string name="lock">أقفل الحصن</string>
+    <string name="keep_on">أبقِ الحماية</string>
     <string name="turn_off">أوقف الحماية</string>
-    <string name="request_title">توقف الحماية؟</string>
-    <string name="request_message">لازم تنتظر %1$s والحجب شغّال، وأي محاولة فتح موقع إباحي ترجّع العدّ من البداية. بعدها تكتب ٥ جمل بيدك.</string>
-    <string name="request_confirm">ابدأ الانتظار</string>
-    <string name="settings_title">قوّي الحماية</string>
-    <string name="delay">مدة الانتظار قبل الإيقاف: %1$s</string>
-    <string name="delay_title">مدة الانتظار قبل الإيقاف</string>
-    <string name="delay_only_longer">الحماية شغّالة، فتقدر تطوّل المدة بس.</string>
-    <string name="always_on">فعّل «VPN دائم التشغيل» لحِصن</string>
-    <string name="lockdown">أطفئ «حظر الاتصالات بدون VPN» لحِصن من إعدادات VPN، وإلا ينقطع عنك الإنترنت.</string>
-    <string name="admin">صعّب حذف التطبيق</string>
-    <string name="admin_why">يمنع حذف حِصن قبل إلغاء هذا الإذن. ما يعطي التطبيق أي صلاحية ثانية.</string>
-    <string name="admin_disable_warning">بعد هذه الخطوة يصير حذف حِصن سهل. إذا هي لحظة ضعف، ارجع وانتظر شوي.</string>
-    <string name="private_dns">الحجب ما يشتغل كامل: خلّي «نظام أسماء النطاقات الخاص» (Private DNS) على «تلقائي»</string>
-    <string name="custom_title">احجب موقع إضافي</string>
-    <string name="custom_hint">مثلاً: x.com</string>
-    <string name="add">احجب</string>
-    <string name="bad_domain">اكتب عنوان موقع صحيح، مثل example.com</string>
-    <string name="remove_locked">تقدر تشيل موقع من القائمة لما تكون الحماية متوقفة.</string>
-    <string name="remove_title">اختر الموقع اللي تشيله</string>
-    <string name="no_settings">ما قدرنا نفتح هذه الصفحة. افتحها من إعدادات التلفون.</string>
-    <string name="privacy">التطبيق ما يسجّل المواقع اللي تزورها، ويقرأ نصوص صفحات الإعدادات فقط. فحص صور الشاشة يصير داخل التلفون، وما تُحفظ ولا تُرسل أي صورة. أسماء المواقع غير المحجوبة تنسأل من خادم Cloudflare العائلي.</string>
-    <string name="channel_status">حالة الحماية</string>
-    <string name="channel_alert">تنبيه توقف الحماية</string>
-    <string name="notif_on">الحماية شغّالة</string>
-    <string name="notif_stopped">الحماية انقطعت. اضغط هنا لترجّعها.</string>
-    <string-array name="delays">
-        <item>يوم كامل</item>
-        <item>٣ أيام</item>
-        <item>أسبوع</item>
-        <item>أسبوعين</item>
-        <item>شهر</item>
-    </string-array>
-    <string name="streak_label">ستريك الحصن (أيام)</string>
-    <string name="resisted_label">مرات المقاومة</string>
-    <string name="level_next">مستواك: %1$s. الجاي: %2$s عند اليوم %3$d. أفضل ستريك: %4$d</string>
-    <string name="level_last">مستواك: %1$s، أعلى مستوى. أفضل ستريك: %2$d</string>
-    <string name="slipped">زلّيت، ابدأ العد من جديد</string>
+    <string name="stat_resisted">مرة قاومت</string>
+    <!-- in days -->
+    <string name="stat_best">أطول ثبات</string>
+    <string name="stat_blocked">محاولة محجوبة</string>
+    <string name="preview">شاهد شاشة التذكير</string>
+    <string name="slipped">تعثّرتُ، أريد أن أبدأ من جديد</string>
     <string name="slipped_title">باب التوبة مفتوح</string>
-    <string name="slipped_message">يرجع الستريك لصفر، وأفضل ستريك ومرات المقاومة تبقى محفوظة.</string>
-    <string name="slipped_confirm">ابدأ من جديد</string>
-    <string name="reason_title">ليش بدأت؟</string>
-    <string name="reason_empty">اكتب سببك هنا، ويطلع لك وقت الضعف.</string>
-    <string name="reason_hint">مثلاً: عشان أرضي ربي</string>
-    <string name="save">احفظ</string>
-    <string name="cancel">إلغاء</string>
-    <string name="guard">فعّل شاشة التذكير وإغلاق التطبيق</string>
-    <string name="scan">افحص الصور على الشاشة</string>
-    <string name="scan_locked">الحصن مقفول، فما ينطفي الفحص الآن.</string>
-    <string name="guard_description">يسكّر التطبيق اللي ينفتح فيه موقع إباحي ويعرض شاشة تذكير، ويحرس صفحات الإعدادات اللي توقف الحماية بعد القفل. ويفحص صور الشاشة داخل التلفون بدون حفظها أو إرسالها.</string>
-    <string name="guard_why">من صفحة «إمكانية الوصول» اختر حِصن وفعّله. يستخدمه التطبيق ليسكّر التطبيق المفتوح ويعرض التذكير، ويفحص صور الشاشة داخل التلفون، ويحرس صفحات الإعدادات بعد القفل.</string>
-    <string name="guard_restricted">إذا قال لك «إعداد محظور»: افتح معلومات التطبيق، ثم ⋮ فوق، ثم «السماح بالإعدادات المحظورة»، وارجع هنا.</string>
-    <string name="open_settings">افتح إمكانية الوصول</string>
-    <string name="open_app_info">معلومات التطبيق</string>
-    <string name="guarded">الحصن مقفول. إذا تبي توقف الحماية، اطلبها من داخل حِصن.</string>
-    <string name="lock">اقفل الحصن</string>
-    <string name="locked">الحصن مقفول</string>
-    <string name="lock_needs">قبل القفل: شغّل الحماية، وفعّل شاشة التذكير، و«صعّب حذف التطبيق».</string>
-    <string name="lock_message">بعد القفل ما تقدر تحذف حِصن أو توقفه من الإعدادات. الطريقة الوحيدة من داخل التطبيق: انتظار %1$s، ثم كتابة ٥ جمل بيدك. فعّل «VPN دائم التشغيل» قبل القفل إذا تبيه.</string>
-    <string name="lock_confirm">اقفل</string>
-    <string name="pledge_title">اكتبها بيدك (%1$d من %2$d)</string>
-    <string name="pledge_next">التالي</string>
-    <string name="pledge_wrong">مش مطابقة. اكتبها حرف بحرف.</string>
-    <string name="notif_reminder">اتقِ الله، وتذكّر ليش بدأت.</string>
-    <string name="reminder_title">الله يراك</string>
-    <string name="reminder_reason">بدأت هذا الطريق لأنك قلت:</string>
-    <string name="reminder_hint">غضّ بصرك، قم توضّأ، وصلّ ركعتين.</string>
-    <string name="reminder_wait">خذ نفس واستغفر… %1$d</string>
-    <string name="reminder_done">أستغفر الله، قاومتها</string>
+    <string name="slipped_text">يبدأ عدّ الأيام من جديد، ويبقى أطول ثبات ومرات المقاومة محفوظين لك.</string>
+    <string name="slipped_confirm">أبدأ من جديد</string>
     <string-array name="levels">
         <item>الأساس</item>
         <item>السور</item>
         <item>البوابة</item>
-        <item>البرج</item>
+        <item>الأبراج</item>
         <item>القلعة</item>
-        <item>الحصن المنيع</item>
+        <item>القبة والرايات</item>
     </string-array>
+
+    <!-- Protection -->
+    <string name="steps_title">%1$s من %2$s خطوات مكتملة</string>
+    <string name="steps_complete">كل الخطوات مكتملة</string>
+    <string name="steps_detail">كل خطوة تسد طريقًا للالتفاف على الحماية.</string>
+    <string name="step_vpn">حجب المواقع</string>
+    <string name="step_vpn_detail">يحجب المواقع الإباحية ويفرض البحث الآمن. يظهر في هاتفك كاتصال VPN، لكنه لا يخرج منه.</string>
+    <string name="step_guard">التذكير والحراسة</string>
+    <string name="step_guard_detail">يغلق المتصفح عند فتح موقع إباحي، ويعرض التذكير، ويحرس الإعدادات.</string>
+    <string name="step_admin">منع الحذف</string>
+    <string name="step_admin_detail">لا يُحذف حِصن قبل إلغاء هذا الإذن.</string>
+    <string name="step_always_on">التشغيل الدائم</string>
+    <string name="step_always_on_detail">فعّل «VPN دائم التشغيل» لحِصن، واترك «حظر الاتصالات بدون VPN» مطفأ.</string>
+    <string name="step_lock">قفل الحصن</string>
+    <string name="step_lock_detail">يمنع إيقاف الحماية من إعدادات الهاتف.</string>
+    <string name="warning_dns">يوجد DNS خاص يتجاوز الحماية</string>
+    <string name="warning_dns_detail">اجعل «نظام أسماء النطاقات الخاص» على «تلقائي».</string>
+    <string name="warning_lockdown">الإنترنت قد ينقطع</string>
+    <string name="warning_lockdown_detail">أطفئ «حظر الاتصالات بدون VPN» لحِصن.</string>
+    <string name="options">الخيارات</string>
+    <string name="scan">فحص الصور على الشاشة</string>
+    <string name="scan_on">يعمل. الفحص داخل هاتفك، ولا تُحفظ أي صورة ولا تُرسل.</string>
+    <string name="scan_off">متوقف</string>
+    <string name="scan_needs_guard">يحتاج تفعيل «التذكير والحراسة» أولًا.</string>
+    <string name="scan_locked">الحصن مقفل، فلا يمكن إيقاف الفحص الآن.</string>
+    <string name="delay">مدة الانتظار قبل الإيقاف</string>
+    <string name="delay_only_longer">الحماية تعمل، فيمكنك إطالة المدة لا تقصيرها.</string>
+    <string-array name="delays">
+        <item>يوم واحد</item>
+        <item>3 أيام</item>
+        <item>أسبوع</item>
+        <item>أسبوعان</item>
+        <item>شهر</item>
+    </string-array>
+    <string name="custom">مواقع تحجبها أنت</string>
+    <string name="custom_none">أضف أي موقع يُضعفك.</string>
+    <string name="custom_text">يُحجب الموقع مع كل صفحاته وتطبيقه غالبًا. لا يمكن إزالته والحماية تعمل.</string>
+    <string name="custom_hint">مثال: x.com</string>
+    <string name="custom_add">احجب الموقع</string>
+    <string name="custom_bad">اكتب عنوان موقع صحيحًا، مثل example.com</string>
+    <string name="custom_remove">إزالة %1$s</string>
+    <string name="privacy_title">خصوصيتك</string>
+    <string name="privacy">لا حسابات ولا إعلانات ولا تتبّع. لا يسجّل حِصن المواقع التي تزورها، ولا يقرأ نصوصًا غير صفحات إعدادات الهاتف. أسماء المواقع غير المحجوبة تُسأل من خادم Cloudflare العائلي.</string>
+    <string name="request_off">أريد إيقاف الحماية</string>
+
+    <!-- Sheets -->
+    <string name="cancel">إلغاء</string>
+    <string name="close">إغلاق</string>
+    <string name="save">احفظ</string>
+    <string name="guard_text">سيطلب حِصن إذن «إمكانية الوصول». يستخدمه لأربعة أمور فقط:\n\n• معرفة التطبيق المفتوح وإغلاقه عند فتح موقع إباحي\n• عرض شاشة التذكير\n• فحص صور الشاشة داخل الهاتف، دون حفظ أو إرسال\n• الخروج من صفحات الإعدادات التي توقف الحماية بعد القفل\n\nاختر حِصن من القائمة ثم فعّله.</string>
+    <string name="guard_restricted">إذا ظهر «إعداد محظور»: افتح معلومات التطبيق، ثم ⋮ في الأعلى، ثم «السماح بالإعدادات المحظورة».</string>
+    <string name="guard_open">أوافق، افتح الإعدادات</string>
+    <string name="open_app_info">معلومات التطبيق</string>
+    <string name="lock_needs">أكمل أولًا: حجب المواقع، والتذكير والحراسة، ومنع الحذف.</string>
+    <string name="lock_text">بعد القفل لا يمكنك حذف حِصن، ولا إيقافه من الإعدادات، ولا تشغيل VPN آخر، ولا فتح خيارات المطوّر أو المستخدمين.\n\nالطريق الوحيد للخروج: طلب الإيقاف من التطبيق، ثم انتظار %1$s، ثم كتابة خمس جمل بيدك.\n\nجرّب التطبيق يومًا أو يومين قبل القفل.</string>
+    <string name="lock_confirm">أوافق، أقفل الحصن</string>
+    <string name="off_title">إيقاف الحماية</string>
+    <string name="off_text">تنتظر %1$s والحجب يعمل. فتح موقع إباحي يعيد المدة من أولها. بعدها تكتب خمس جمل بيدك.</string>
+    <string name="off_confirm">ابدأ الانتظار</string>
+    <string name="pledge_title">اكتبها بيدك، %1$s من %2$s</string>
+    <string name="pledge_next">التالي</string>
+    <string name="pledge_wrong">غير مطابقة. اكتبها حرفًا بحرف.</string>
     <string-array name="pledge">
-        <item>أنا أعرف أن الله يراني الآن</item>
+        <item>أنا أعلم أن الله يراني الآن</item>
         <item>أنا بدأت هذا الطريق لسبب مهم عندي</item>
-        <item>أنا أوقف الحماية بإرادتي وليس بسبب شهوة</item>
-        <item>أنا أعرف أن الندم بعدها أطول من اللذة</item>
+        <item>أنا أوقف الحماية بإرادتي لا بسبب شهوة</item>
+        <item>أنا أعلم أن الندم بعدها أطول من اللذة</item>
         <item>أنا مسؤول عن كل ما أشاهده بعد الآن</item>
     </string-array>
-    <string-array name="verses">
-        <item>﴿أَلَمْ يَعْلَم بِأَنَّ اللَّهَ يَرَىٰ﴾\nالعلق ١٤</item>
-        <item>﴿قُل لِّلْمُؤْمِنِينَ يَغُضُّوا مِنْ أَبْصَارِهِمْ وَيَحْفَظُوا فُرُوجَهُمْ ۚ ذَٰلِكَ أَزْكَىٰ لَهُمْ﴾\nالنور ٣٠</item>
-        <item>﴿وَلِمَنْ خَافَ مَقَامَ رَبِّهِ جَنَّتَانِ﴾\nالرحمن ٤٦</item>
-        <item>﴿وَأَمَّا مَنْ خَافَ مَقَامَ رَبِّهِ وَنَهَى النَّفْسَ عَنِ الْهَوَىٰ ۝ فَإِنَّ الْجَنَّةَ هِيَ الْمَأْوَىٰ﴾\nالنازعات ٤٠-٤١</item>
-    </string-array>
+    <string name="no_settings">تعذّر فتح هذه الصفحة. افتحها من إعدادات الهاتف.</string>
+
+    <!-- Reminder -->
+    <string name="cover_site">الله يراك</string>
+    <string name="cover_site_hint">أُغلقت الصفحة. قم وتوضأ وصلِّ ركعتين.</string>
+    <string name="cover_site_done">أستغفر الله، قاومتها</string>
+    <string name="cover_picture">غُضَّ بصرك</string>
+    <string name="cover_picture_hint">ظهر على الشاشة ما قد لا يليق، فأُغلق التطبيق.</string>
+    <string name="cover_picture_done">غضضتُ بصري</string>
+    <string name="cover_feed_hint">ظهر أمامك ما قد لا يليق. تجاوزه ولا تتوقف عنده.</string>
+    <string name="cover_feed_done">أتجاوزه</string>
+    <string name="cover_repair">في حصنك ثغرة</string>
+    <string name="cover_repair_hint">توقف حجب المواقع والحصن مقفل. أعد تشغيله لتكمل.</string>
+    <string name="cover_repair_done">أصلح الحصن</string>
+    <string name="cover_wait">خذ نفسًا واستغفر… %1$s</string>
+    <string name="cover_reason">بدأتَ لأنك قلت</string>
+    <string name="false_alarm">هذا إنذار خاطئ</string>
+
+    <!-- Outside the app -->
+    <string name="guard_description">يغلق المتصفح عند فتح موقع إباحي ويعرض تذكيرًا، ويفحص صور الشاشة داخل الهاتف دون حفظها أو إرسالها، ويحرس صفحات الإعدادات بعد القفل.</string>
+    <string name="guarded">الحصن مقفل. لإيقاف الحماية افتح التطبيق واطلب ذلك.</string>
+    <string name="guarded_app">الحصن مقفل، وهذا التطبيق يتجاوز الحماية.</string>
+    <string name="admin_why">يمنع حذف حِصن قبل إلغاء هذا الإذن، ولا يعطيه أي صلاحية أخرى.</string>
+    <string name="admin_disable_warning">بعد هذه الخطوة يصبح حذف حِصن سهلًا. إن كانت لحظة ضعف فتراجع الآن.</string>
+    <string name="channel_status">حالة الحماية</string>
+    <string name="channel_alert">تنبيهات الحماية</string>
+    <string name="notif_on">الحماية تعمل</string>
+    <string name="notif_stopped">انقطعت الحماية. اضغط لإعادة تشغيلها.</string>
+    <string name="notif_reminder">الله يراك. تذكّر لماذا بدأت.</string>
 </resources>

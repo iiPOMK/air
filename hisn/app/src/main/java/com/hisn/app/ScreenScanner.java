@@ -15,27 +15,30 @@ import android.view.Display;
 import android.view.accessibility.AccessibilityNodeInfo;
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.function.Consumer;
 
 /** Looks at the open app every few seconds and reports indecent pictures. Needs Android 11. */
 @TargetApi(30)
 final class ScreenScanner {
     private static final String TAG = "Hisn";
     private static final long INTERVAL_MS = 3000;
-    /** A suspicion must be confirmed by a second look before the app is closed. */
+    /** So many looks in a row must agree before anything happens. */
+    private static final int LOOKS = 3;
     private static final long CONFIRM_MS = 1100; // Android refuses screenshots under a second apart
 
     private final AccessibilityService service;
     private final Store store;
-    private final Runnable onFound;
+    private final Consumer<String> onFound;
     private final HandlerThread thread = new HandlerThread("hisn-scan");
     private final Handler handler;
     private final Runnable look = this::look;
     private ImageJudge judge;
     private int[] lastSeen;
-    private boolean suspicious;
+    private int hits;
+    private String openApp;
     private volatile long quietUntil;
 
-    ScreenScanner(AccessibilityService service, Store store, Runnable onFound) {
+    ScreenScanner(AccessibilityService service, Store store, Consumer<String> onFound) {
         this.service = service;
         this.store = store;
         this.onFound = onFound;
@@ -63,9 +66,13 @@ final class ScreenScanner {
 
     private void look() {
         next(INTERVAL_MS);
-        if (!store.scanImages() || !store.enabled() || SystemClock.elapsedRealtime() < quietUntil
-            || !service.getSystemService(PowerManager.class).isInteractive() || !isAppOpen()) {
-            suspicious = false;
+        String app = openApp();
+        if (app == null || !app.equals(openApp)) hits = 0;
+        openApp = app;
+        if (app == null || !store.scanImages() || !store.enabled() || store.isExcused(app)
+            || SystemClock.elapsedRealtime() < quietUntil
+            || !service.getSystemService(PowerManager.class).isInteractive()) {
+            hits = 0;
             return;
         }
         service.takeScreenshot(Display.DEFAULT_DISPLAY, handler::post,
@@ -89,7 +96,7 @@ final class ScreenScanner {
 
     private void judge(Bitmap screen) {
         int[] now = thumbnail(screen);
-        if (!suspicious && Arrays.equals(now, lastSeen)) return; // nothing moved: save the battery
+        if (hits == 0 && Arrays.equals(now, lastSeen)) return; // nothing moved: save the battery
         lastSeen = now;
         boolean indecent;
         try {
@@ -101,13 +108,13 @@ final class ScreenScanner {
         } finally {
             screen.recycle();
         }
-        if (indecent && suspicious) {
-            suspicious = false;
+        hits = indecent ? hits + 1 : 0;
+        if (hits == LOOKS) {
+            hits = 0;
             lastSeen = null;
-            onFound.run();
-        } else {
-            suspicious = indecent;
-            if (indecent) next(CONFIRM_MS);
+            onFound.accept(openApp);
+        } else if (indecent) {
+            next(CONFIRM_MS);
         }
     }
 
@@ -121,15 +128,15 @@ final class ScreenScanner {
         return p;
     }
 
-    /** False for the home screen, Android's own panels and settings, and Hisn. */
-    private boolean isAppOpen() {
+    /** The app on the screen; null for the home screen, Android's panels and settings, and Hisn. */
+    private String openApp() {
         AccessibilityNodeInfo root = service.getRootInActiveWindow();
-        if (root == null || root.getPackageName() == null) return true; // some games and players
+        if (root == null || root.getPackageName() == null) return "";
         String pkg = root.getPackageName().toString();
         ResolveInfo home = service.getPackageManager().resolveActivity(
             new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0);
-        return !pkg.equals(service.getPackageName()) && !pkg.equals("com.android.systemui")
-            && !GuardService.isSettings(pkg)
-            && (home == null || !pkg.equals(home.activityInfo.packageName));
+        return pkg.equals(service.getPackageName()) || pkg.equals("com.android.systemui")
+            || GuardService.isSettings(pkg)
+            || home != null && pkg.equals(home.activityInfo.packageName) ? null : pkg;
     }
 }

@@ -310,7 +310,7 @@ public class HisnVpnService extends VpnService {
     public void onRevoke() {
         store.interrupted();
         shutDown();
-        alertStopped();
+        if (!GuardService.repairSoon()) alertStopped();
     }
 
     @Override

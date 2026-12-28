@@ -21,8 +21,9 @@ public class ImageJudgeTest {
 
     @Test
     public void judgesScores() {
-        assertTrue(ImageJudge.crossesLine(new float[] {0, .3f, .1f, .6f, 0}, true));
-        assertFalse(ImageJudge.crossesLine(new float[] {0, .3f, .1f, .6f, 0}, false));
-        assertFalse(ImageJudge.crossesLine(new float[] {.1f, .1f, .5f, .1f, .2f}, true));
+        assertTrue(ImageJudge.crossesLine(new float[] {0, .35f, .05f, .6f, 0}, true));
+        assertFalse(ImageJudge.crossesLine(new float[] {0, .35f, .05f, .6f, 0}, false));
+        assertFalse(ImageJudge.crossesLine(new float[] {0, .1f, .1f, .75f, .05f}, true));
+        assertFalse(ImageJudge.crossesLine(new float[] {0, 0, 0, .05f, .95f}, true)); // swimwear
     }
 }

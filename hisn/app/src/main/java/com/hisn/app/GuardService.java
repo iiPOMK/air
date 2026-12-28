@@ -2,44 +2,68 @@ package com.hisn.app;
 
 import android.accessibilityservice.AccessibilityService;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.graphics.PixelFormat;
 import android.media.AudioManager;
+import android.net.Uri;
+import android.net.VpnService;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.view.LayoutInflater;
+import android.telecom.TelecomManager;
+import android.util.Log;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.widget.Button;
-import android.widget.TextView;
+import android.view.accessibility.AccessibilityWindowInfo;
 import android.widget.Toast;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Closes the app in which an adult site was opened and shows the reminder. While the fortress is
- * locked it also leaves the Android settings pages that would switch Hisn off. It reads the text of
- * settings pages only; {@link ScreenScanner} looks at pictures.
+ * locked it also leaves the Android pages that would switch Hisn off, and brings the VPN back when
+ * something took it down. It reads the text of settings pages only; {@link ScreenScanner} looks at
+ * pictures.
  */
 public class GuardService extends AccessibilityService {
-    private static final int REMINDER_SECONDS = 20;
-    /** Time to close the offending tab without being sent out again; the site stays blocked. */
-    private static final long GRACE_MS = 60_000;
-    /** The same for pictures, which nothing else hides in the meantime. */
-    private static final long SCAN_GRACE_MS = 10_000;
     private static final long STEP_MS = 400;
+    /** Time to close the offending tab without being sent out again; the site stays blocked. */
+    private static final long SITE_GRACE_MS = 60_000;
+    /** The same for pictures, which nothing else hides in the meantime. */
+    private static final long PICTURE_GRACE_MS = 6_000;
+    private static final long CHECK_MS = 15_000;
+    /** A feed is closed when it shows this many indecent pictures within FEED_SPAN_MS. */
+    private static final int FEED_LIMIT = 3;
+    private static final long FEED_SPAN_MS = 10 * 60 * 1000L;
+
+    /** Endless feeds, where one bad picture is not the person's choice. */
+    private static final Set<String> FEEDS = Set.of(
+        "com.instagram.android", "com.instagram.barcelona", "com.zhiliaoapp.musically",
+        "com.ss.android.ugc.trill", "com.google.android.youtube", "com.facebook.katana",
+        "com.snapchat.android", "com.twitter.android", "com.pinterest");
+    /** Apps that carry traffic around the filter. */
+    private static final Set<String> BYPASS_APPS = Set.of(
+        "org.torproject.torbrowser", "org.torproject.torbrowser_alpha", "org.torproject.android",
+        "com.psiphon3", "com.psiphon3.subscription", "ultrasurf.mobile.browser",
+        "org.lantern.mobile", "com.privateinternetaccess.android", "net.openvpn.openvpn",
+        "com.wireguard.android", "com.v2ray.ang", "com.cloudflare.onedotonedotonedotone");
 
     private static volatile GuardService instance;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Store store;
-    private View reminder;
-    private int secondsLeft;
+    private ScreenScanner scanner;
+    private Cover cover;
     private long quietUntil;
     private long lastLeave;
-    private ScreenScanner scanner;
+    private String feed;
+    private long feedSince;
+    private int feedHits;
 
     static boolean active() {
         return instance != null;
@@ -51,135 +75,203 @@ public class GuardService extends AccessibilityService {
         return s != null && s.handler.post(s::onSiteOpened);
     }
 
+    /** Called when the VPN was taken away. Returns false if nobody will bring it back. */
+    static boolean repairSoon() {
+        GuardService s = instance;
+        return s != null && s.store.locked() && s.handler.postDelayed(s::repair, 1500);
+    }
+
     @Override
     protected void onServiceConnected() {
         store = new Store(this);
         instance = this;
         if (scanner == null && Build.VERSION.SDK_INT >= 30) {
-            // The model can be wrong, so this does not restart the wait.
-            scanner = new ScreenScanner(this, store, () -> handler.post(this::closeAndShow));
+            scanner = new ScreenScanner(this, store, app -> handler.post(() -> onPicture(app)));
         }
+        handler.postDelayed(this::check, CHECK_MS);
     }
 
     @Override
     public void onDestroy() {
         instance = null;
+        handler.removeCallbacksAndMessages(null);
         if (scanner != null) scanner.stop();
-        closeReminder();
+        removeCover();
         super.onDestroy();
     }
 
     @Override
     public void onInterrupt() {}
 
+    // ---- what was opened or seen ----------------------------------------------------------
+
     private void onSiteOpened() {
-        if (reminder != null || SystemClock.elapsedRealtime() < quietUntil) return;
+        if (cover != null || SystemClock.elapsedRealtime() < quietUntil || inCall()) return;
+        // Other apps look up addresses that nobody chose to open: a link in a feed, an advert, a
+        // background refresh. There the site just stays blocked.
+        if (!isBrowser(openApp())) return;
         store.attemptDuringWait();
-        closeAndShow();
+        leaveAndCover(Cover.Kind.SITE, null);
     }
 
-    private void closeAndShow() {
-        if (reminder != null || inCall()) return;
-        AccessibilityNodeInfo root = getRootInActiveWindow();
-        if (root == null || !getPackageName().contentEquals(root.getPackageName())) {
-            // Drop the page, leave the app, and only then cover the screen: "back" goes to
-            // whichever window is on top.
-            quietUntil = SystemClock.elapsedRealtime() + 2 * STEP_MS;
-            performGlobalAction(GLOBAL_ACTION_BACK);
-            handler.postDelayed(() -> {
-                performGlobalAction(GLOBAL_ACTION_HOME);
-                showReminder();
-            }, STEP_MS);
+    private void onPicture(String app) {
+        if (cover != null || inCall()) return;
+        // The models can be wrong, so this never restarts the wait.
+        long now = SystemClock.elapsedRealtime();
+        if (!app.equals(feed) || now - feedSince > FEED_SPAN_MS) {
+            feed = app;
+            feedSince = now;
+            feedHits = 0;
+        }
+        if (FEEDS.contains(app) && ++feedHits < FEED_LIMIT) {
+            cover(Cover.Kind.FEED, app);
         } else {
-            showReminder();
+            feedHits = 0;
+            leaveAndCover(Cover.Kind.PICTURE, app);
         }
     }
 
-    private void showReminder() {
-        if (reminder != null) return;
-        View v = LayoutInflater.from(this).inflate(R.layout.reminder, null);
-        String[] verses = getResources().getStringArray(R.array.verses);
-        ((TextView) v.findViewById(R.id.verse))
-            .setText(verses[ThreadLocalRandom.current().nextInt(verses.length)]);
-        String reason = store.reason();
-        v.findViewById(R.id.reason_box).setVisibility(reason.isEmpty() ? View.GONE : View.VISIBLE);
-        ((TextView) v.findViewById(R.id.reason)).setText(reason);
-        v.findViewById(R.id.done).setOnClickListener(b -> {
-            store.countResisted();
-            closeReminder();
-        });
-        v.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+    private void leaveAndCover(Cover.Kind kind, String app) {
+        // Drop the page, leave the app, and only then cover the screen: "back" goes to whichever
+        // window is on top.
+        quietUntil = SystemClock.elapsedRealtime() + 2 * STEP_MS;
+        performGlobalAction(GLOBAL_ACTION_BACK);
+        handler.postDelayed(() -> {
+            performGlobalAction(GLOBAL_ACTION_HOME);
+            cover(kind, app);
+        }, STEP_MS);
+    }
+
+    // ---- the cover ------------------------------------------------------------------------
+
+    private void cover(Cover.Kind kind, String app) {
+        if (cover != null) return;
+        boolean picture = kind == Cover.Kind.PICTURE || kind == Cover.Kind.FEED;
+        cover = new Cover(this, store, kind, () -> {
+            if (kind == Cover.Kind.REPAIR) openHisn();
+            else store.countResisted();
+            removeCover();
+        }, picture && store.canReportFalseAlarm() ? () -> {
+            store.falseAlarm(app);
+            removeCover();
+        } : null);
+        cover.view.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(
+        getSystemService(WindowManager.class).addView(cover.view, new WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                 | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.OPAQUE);
-        getSystemService(WindowManager.class).addView(v, p);
-        reminder = v;
-        secondsLeft = REMINDER_SECONDS;
-        countDown();
+            PixelFormat.OPAQUE));
+        Cover shown = cover;
+        handler.postDelayed(() -> countDown(shown), 1000);
+        quietUntil = kind == Cover.Kind.SITE ? Long.MAX_VALUE : quietUntil;
     }
 
-    private void countDown() {
-        if (reminder == null) return;
+    private void countDown(Cover shown) {
+        if (cover != shown) return;
         if (inCall()) { // never stand between the person and a phone call
-            closeReminder();
+            removeCover();
             return;
         }
-        Button done = reminder.findViewById(R.id.done);
-        done.setEnabled(secondsLeft <= 0);
-        done.setText(secondsLeft > 0
-            ? getString(R.string.reminder_wait, secondsLeft) : getString(R.string.reminder_done));
-        secondsLeft--;
-        handler.postDelayed(this::countDown, 1000);
+        cover.tick();
+        handler.postDelayed(() -> countDown(shown), 1000);
     }
 
-    private void closeReminder() {
-        handler.removeCallbacksAndMessages(null);
-        if (reminder == null) return;
-        getSystemService(WindowManager.class).removeView(reminder);
-        reminder = null;
-        quietUntil = SystemClock.elapsedRealtime() + GRACE_MS;
-        if (scanner != null) scanner.pause(SCAN_GRACE_MS);
+    private void removeCover() {
+        if (cover == null) return;
+        getSystemService(WindowManager.class).removeView(cover.view);
+        cover = null;
+        if (quietUntil == Long.MAX_VALUE) {
+            quietUntil = SystemClock.elapsedRealtime() + SITE_GRACE_MS;
+        }
+        if (scanner != null) scanner.pause(PICTURE_GRACE_MS);
     }
 
-    private boolean inCall() {
-        return ((AudioManager) getSystemService(Context.AUDIO_SERVICE)).getMode()
-            != AudioManager.MODE_NORMAL;
+    // ---- keeping the fortress whole -------------------------------------------------------
+
+    private void check() {
+        repair();
+        handler.postDelayed(this::check, CHECK_MS);
+    }
+
+    private void repair() {
+        if (!store.locked() || HisnVpnService.running || cover != null || inCall()) return;
+        if (VpnService.prepare(this) == null) {
+            try {
+                HisnVpnService.start(this);
+                return;
+            } catch (RuntimeException e) { // Android may refuse a start from the background
+                Log.w("Hisn", "Could not restart the VPN", e);
+            }
+        }
+        String app = openApp();
+        if (app == null || app.equals(getPackageName()) || isSettings(app) || isHome(app)
+            || app.equals("com.android.systemui") || isPhone(app)) return;
+        cover(Cover.Kind.REPAIR, app);
+    }
+
+    private void openHisn() {
+        startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        CharSequence pkg = event.getPackageName();
-        if (pkg == null || !isSettings(pkg.toString()) || !store.locked()) return;
-        if (SystemClock.elapsedRealtime() - lastLeave < STEP_MS || !isDangerous()) return;
+        CharSequence name = event.getPackageName();
+        if (name == null || !store.locked()) return;
+        String pkg = name.toString();
+        boolean bypass = event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+            && BYPASS_APPS.contains(pkg);
+        if (!bypass && !isSettings(pkg) && !pkg.equals("com.android.systemui")) return;
+        if (SystemClock.elapsedRealtime() - lastLeave < STEP_MS) return;
+        if (!bypass && !isDangerousPage(event) && !isDangerousWindowOpen()) return;
         lastLeave = SystemClock.elapsedRealtime();
-        performGlobalAction(GLOBAL_ACTION_BACK);
-        Toast.makeText(this, R.string.guarded, Toast.LENGTH_LONG).show();
-        handler.postDelayed(() -> {
-            if (isDangerous()) performGlobalAction(GLOBAL_ACTION_HOME);
-        }, 2 * STEP_MS);
+        performGlobalAction(bypass ? GLOBAL_ACTION_HOME : GLOBAL_ACTION_BACK);
+        Toast.makeText(this, bypass ? R.string.guarded_app : R.string.guarded, Toast.LENGTH_LONG).show();
+        if (!bypass) {
+            handler.postDelayed(() -> {
+                if (isDangerousWindowOpen()) performGlobalAction(GLOBAL_ACTION_HOME);
+            }, 2 * STEP_MS);
+        }
     }
 
     static boolean isSettings(String pkg) {
         return pkg.contains("settings") || pkg.contains("vpndialogs")
             || pkg.contains("securitycenter") || pkg.contains("systemmanager")
-            || pkg.contains("safecenter") || pkg.equals("com.samsung.accessibility");
+            || pkg.contains("safecenter") || pkg.equals("com.samsung.accessibility")
+            || pkg.equals("com.samsung.android.lool");
     }
 
-    private boolean isDangerous() {
-        AccessibilityNodeInfo root = getRootInActiveWindow();
+    /** Another user of the phone, or a computer connected to it, would not have Hisn's rules. */
+    private static boolean isDangerousPage(AccessibilityEvent event) {
+        String page = String.valueOf(event.getClassName());
+        return event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+            && (page.contains("UserSettings") || page.contains("DevelopmentSettings"));
+    }
+
+    /** Looks at every window, because a settings page can also sit in half of a split screen. */
+    private boolean isDangerousWindowOpen() {
+        List<AccessibilityWindowInfo> windows = getWindows();
+        for (AccessibilityWindowInfo w : windows) {
+            if (isDangerous(w.getRoot())) return true;
+        }
+        return windows.isEmpty() && isDangerous(getRootInActiveWindow());
+    }
+
+    private boolean isDangerous(AccessibilityNodeInfo root) {
         if (root == null || root.getPackageName() == null) return false;
         String pkg = root.getPackageName().toString();
+        String name = getString(R.string.app_name);
+        if (pkg.equals("com.android.systemui")) { // the list of active apps, with a stop button
+            return has(root, pkg + ":id/fgs_manager_app_item_stop_button")
+                && !root.findAccessibilityNodeInfosByText(name).isEmpty();
+        }
         if (!isSettings(pkg)) return false;
         // Disconnecting this VPN, or letting another one replace it.
         if (pkg.contains("vpndialogs")) return HisnVpnService.running;
         // A named private DNS provider would go around the filter.
-        if (!root.findAccessibilityNodeInfosByViewId(pkg + ":id/private_dns_mode_provider")
-            .isEmpty()) return true;
-        String name = getString(R.string.app_name);
+        if (has(root, pkg + ":id/private_dns_mode_provider")
+            && !MainActivity.hasStrictPrivateDns(this)) return true;
         for (AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByText(name)) {
             CharSequence t = n.getText() != null ? n.getText() : n.getContentDescription();
             // "Use Hisn", "Stop Hisn?" and a bare title mean the page is about Hisn; a clickable
@@ -189,10 +281,48 @@ public class GuardService extends AccessibilityService {
         return false;
     }
 
+    private static boolean has(AccessibilityNodeInfo root, String id) {
+        return !root.findAccessibilityNodeInfosByViewId(id).isEmpty();
+    }
+
     private static boolean isInRow(AccessibilityNodeInfo node) {
         for (AccessibilityNodeInfo n = node; n != null; n = n.getParent()) {
             if (n.isClickable()) return true;
         }
         return false;
+    }
+
+    // ---- what is on the screen ------------------------------------------------------------
+
+    private String openApp() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        return root == null || root.getPackageName() == null ? null : root.getPackageName().toString();
+    }
+
+    private boolean isBrowser(String pkg) {
+        if (pkg == null || pkg.equals("com.google.android.googlequicksearchbox")) return true;
+        Intent anySite = new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com/"))
+            .addCategory(Intent.CATEGORY_BROWSABLE);
+        for (ResolveInfo r : getPackageManager().queryIntentActivities(anySite, PackageManager.MATCH_ALL)) {
+            if (r.activityInfo.packageName.equals(pkg)) return true;
+        }
+        return false;
+    }
+
+    private boolean isHome(String pkg) {
+        ResolveInfo home = getPackageManager().resolveActivity(
+            new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0);
+        return home != null && home.activityInfo.packageName.equals(pkg);
+    }
+
+    private boolean isPhone(String pkg) {
+        TelecomManager t = getSystemService(TelecomManager.class);
+        return pkg.equals("com.android.server.telecom") || pkg.contains("emergency")
+            || t != null && pkg.equals(t.getDefaultDialerPackage());
+    }
+
+    private boolean inCall() {
+        return ((AudioManager) getSystemService(Context.AUDIO_SERVICE)).getMode()
+            != AudioManager.MODE_NORMAL;
     }
 }
