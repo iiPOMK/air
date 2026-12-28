@@ -66,7 +66,7 @@ final class Cover {
         Button done = view.findViewById(R.id.done);
         boolean ready = secondsLeft <= 0;
         done.setEnabled(ready);
-        done.setAlpha(ready ? 1 : .7f);
+        done.setAlpha(ready ? 1 : .88f);
         done.setText(ready ? view.getContext().getString(kind.done)
             : view.getContext().getString(R.string.cover_wait, String.valueOf(secondsLeft)));
         secondsLeft--;

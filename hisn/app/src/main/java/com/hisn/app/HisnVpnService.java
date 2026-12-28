@@ -197,7 +197,17 @@ public class HisnVpnService extends VpnService {
             }
         } catch (ErrnoException | IOException e) {
             Log.w(TAG, "The VPN interface closed", e);
+            handler.post(() -> onInterfaceLost(fd));
         }
+    }
+
+    /** Android removed the interface without taking the permission away: build it again. */
+    private void onInterfaceLost(FileDescriptor fd) {
+        if (tun == null || tun.getFileDescriptor() != fd) return;
+        closeInterface();
+        if (startFiltering()) return;
+        shutDown();
+        if (!GuardService.repairSoon()) alertStopped();
     }
 
     private void handle(FileDescriptor fd, byte[] packet) throws IOException {
@@ -288,9 +298,15 @@ public class HisnVpnService extends VpnService {
     }
 
     private void shutDown() {
-        running = false;
+        closeInterface();
         alwaysOn = false;
         lockdown = false;
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        stopSelf();
+    }
+
+    private void closeInterface() {
+        running = false;
         handler.removeCallbacks(tick);
         if (workers != null) workers.shutdownNow();
         try {
@@ -301,8 +317,6 @@ public class HisnVpnService extends VpnService {
         }
         wake = null;
         tun = null;
-        stopForeground(STOP_FOREGROUND_REMOVE);
-        stopSelf();
     }
 
     /** The person, or another VPN app, took the VPN away in Android's settings. */

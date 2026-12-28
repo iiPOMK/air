@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.Network;
@@ -38,6 +39,8 @@ import java.util.TreeSet;
 
 public class MainActivity extends Activity {
     private static final int REQUEST_VPN = 1;
+    private static final int SCENE_BEHIND_BAR =
+        View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
     /** Longest text a keyboard adds at once (a suggested word); a paste is longer. */
     private static final int MAX_INSERT = 12;
     private static final int[] DELAYS = {24, 72, 168, 336, 720};
@@ -73,8 +76,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         store = new Store(this);
-        getWindow().getDecorView().setSystemUiVisibility(
-            View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+        getWindow().getDecorView().setSystemUiVisibility(SCENE_BEHIND_BAR);
         if (state != null) onProtection = state.getBoolean("protection");
         // People who set version 2 up have nothing to be welcomed to.
         if (store.welcomed() || store.enabled()) showMain();
@@ -91,6 +93,7 @@ public class MainActivity extends Activity {
         setContentView(R.layout.welcome);
         ((SceneView) findViewById(R.id.welcome_scene)).setFortress(18, 5, 1);
         Insets.pad(findViewById(R.id.welcome_sheet), false, true);
+        ((EditText) findViewById(R.id.welcome_reason)).setText(store.reason());
         findViewById(R.id.welcome_start).setOnClickListener(v -> {
             EditText reason = findViewById(R.id.welcome_reason);
             store.setReason(reason.getText().toString().trim());
@@ -103,6 +106,9 @@ public class MainActivity extends Activity {
     private void showMain() {
         setContentView(R.layout.main);
         Insets.pad(findViewById(R.id.tabs), false, true);
+        View scene = findViewById(R.id.scene_box); // leaves the main button in sight on small phones
+        scene.getLayoutParams().height = Math.min(scene.getLayoutParams().height,
+            Math.round(getResources().getDisplayMetrics().heightPixels * .54f));
         findViewById(R.id.tab_home).setOnClickListener(v -> select(false));
         findViewById(R.id.tab_protection).setOnClickListener(v -> select(true));
         findViewById(R.id.primary).setOnClickListener(v -> onPrimary());
@@ -116,6 +122,10 @@ public class MainActivity extends Activity {
 
     private void select(boolean protection) {
         onProtection = protection;
+        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+            == Configuration.UI_MODE_NIGHT_YES;
+        getWindow().getDecorView().setSystemUiVisibility(SCENE_BEHIND_BAR
+            | (protection && !night ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : 0));
         show(R.id.home, !protection);
         show(R.id.protection, protection);
         tint(R.id.tab_home, !protection);
