@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حِصن: يحجب المواقع الإباحية ويذكّرك بالله</title>
+<meta name="description" content="تطبيق مجاني للأندرويد وإعداد للآيفون. بلا حسابات ولا إعلانات.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="حِصن">
+<meta property="og:description" content="يحجب المواقع الإباحية ويذكّرك بالله وقت الضعف. مجاني.">
+<meta name="theme-color" content="#3a2a63">
+<link rel="icon" href="img/icon.png">
+<link rel="stylesheet" href="style.css">
+<style>
+  .hero { position: relative; background: #3a2a62 url(img/maghrib5.webp) center bottom / 100% auto no-repeat; min-height: min(94vh, 860px); color: #fff; text-align: center; padding: 40px 24px 0; }
+  @media (min-width: 760px) { .hero { background-image: url(img/wide.webp); min-height: calc(61vw + 200px); max-height: none; padding-top: 32px; } }
+  .hero h1 { font-size: clamp(3.4rem, 14vw, 6rem); line-height: 1.25; text-shadow: 0 2px 16px #0008; }
+  .hero p { max-width: 30ch; margin: 4px auto 24px; font-size: 1.2rem; text-shadow: 0 1px 10px #000a; }
+  .get { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .get .button { min-width: 210px; box-shadow: 0 6px 24px #0004; }
+  main { position: relative; margin-top: -32px; border-radius: 32px 32px 0 0; background: var(--page); padding: 48px 24px 64px; }
+  section { max-width: 66ch; margin: 0 auto 72px; }
+  h2 { font-size: clamp(1.7rem, 6vw, 2.2rem); margin-bottom: 14px; }
+  h3 { font-size: 1.15rem; margin: 30px 0 6px; }
+  .shots { display: flex; justify-content: center; gap: 20px; max-width: 760px; }
+  .shots figure { margin: 0; flex: 0 1 300px; }
+  .shots img { border-radius: 24px; border: 1px solid var(--line); }
+  figcaption { margin-top: 10px; color: var(--muted); font-size: .95rem; line-height: 1.6; }
+  .points { padding-inline-start: 1.2em; }
+  .points li { margin-bottom: 8px; }
+  .steps { list-style: none; padding: 0; counter-reset: s; margin: 24px 0; }
+  .steps li { counter-increment: s; position: relative; padding: 0 0 22px; padding-inline-start: 54px; }
+  .steps li::before { content: counter(s); position: absolute; inset-inline-start: 0; top: -2px; width: 36px; height: 36px; border-radius: 50%; background: var(--field); color: var(--accent); font-weight: 700; text-align: center; line-height: 36px; }
+  .steps b { display: block; }
+  .steps span, .note { color: var(--muted); }
+  .note { background: var(--field); border-radius: 16px; padding: 18px 20px; margin-top: 20px; }
+  footer { text-align: center; color: var(--muted); font-size: .9rem; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <h1>حِصن</h1>
+  <p>يحجب المواقع الإباحية، ويذكّرك بالله وقت الضعف، ويكبر معك يومًا بعد يوم.</p>
+  <div class="get">
+    <a class="button white" id="get-android" href="#android">حمّله للأندرويد</a>
+    <a class="button white" id="get-iphone" href="#iphone">ركّبه على الآيفون</a>
+  </div>
+</header>
+<main>
+  <section class="shots" aria-label="صور من التطبيق">
+    <figure>
+      <img src="img/shot-home.webp" width="720" height="1560" loading="lazy" alt="الشاشة الرئيسية: حصن من حجر وفوقه عدد أيام الثبات">
+      <figcaption>كل يوم تثبت فيه يرتفع حصنك.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/shot-cover.webp" width="720" height="1560" loading="lazy" alt="شاشة التذكير: الله يراك، وتحتها آية وسببك الذي كتبته">
+      <figcaption>هذا ما يظهر لك إذا فتحت موقعًا إباحيًا.</figcaption>
+    </figure>
+  </section>
+
+  <section id="android">
+    <h2>للأندرويد</h2>
+    <p>يحتاج أندرويد 8 أو أحدث. فحص الصور يحتاج أندرويد 11.</p>
+    <ol class="steps">
+      <li><b>حمّل الملف وافتحه</b><span>إذا سألك الهاتف، اسمح للمتصفح بتثبيت التطبيقات.</span></li>
+      <li><b>افتح حِصن واكتب لماذا بدأت</b><span>سيظهر لك كلامك وقت الضعف.</span></li>
+      <li><b>أكمل الخطوات داخل التطبيق</b><span>التطبيق يأخذك إليها واحدة واحدة.</span></li>
+      <li><b>جرّبه يومًا أو يومين ثم أقفل الحصن</b><span>بعد القفل، لا تتوقف الحماية إلا بعد انتظار أيام تختارها وكتابة تعهد بيدك.</span></li>
+    </ol>
+    <a class="button" href="hisn.apk" download>حمّل ملف الأندرويد</a>
+    <p class="note">قد يحذّرك Google Play Protect لأن التطبيق ليس من المتجر ويطلب إذن «إمكانية الوصول». وفي بعض الهواتف قد يمنع التثبيت.</p>
+  </section>
+
+  <section id="iphone">
+    <h2>للآيفون</h2>
+    <p>Apple لا تسمح بتثبيت تطبيق من خارج متجرها، لذلك الحماية هنا من إعدادات الآيفون نفسه. تحتاج iOS 14 أو أحدث.</p>
+
+    <h3>أولًا: احجب المواقع في كل التطبيقات</h3>
+    <ol class="steps">
+      <li><b>افتح هذه الصفحة في Safari</b><span>لا يعمل التنزيل من داخل واتساب أو إنستغرام.</span></li>
+      <li><b>نزّل ملف الحماية واضغط «سماح»</b></li>
+      <li><b>افتح الإعدادات، ثم «تم تنزيل ملف التعريف»، ثم «تثبيت»</b><span>إن لم تجده: عام، ثم VPN وإدارة الجهاز. سيظهر «غير موقّع»، وهذا متوقع.</span></li>
+    </ol>
+    <a class="button" href="hisn.mobileconfig">نزّل ملف الحماية</a>
+
+    <h3>ثانيًا: أحكم الإغلاق بمدة استخدام الجهاز</h3>
+    <ol class="steps">
+      <li><b>الإعدادات، ثم «مدة استخدام الجهاز»، ثم «قيود المحتوى والخصوصية» وفعّلها</b></li>
+      <li><b>من «محتوى الويب» اختر «تقييد مواقع الويب للبالغين»</b></li>
+      <li><b>ارجع واضغط «قفل إعدادات مدة استخدام الجهاز»</b><span>دع شخصًا تثق به يكتب الرمز ولا يخبرك به. هذا هو قفل الآيفون الحقيقي.</span></li>
+    </ol>
+
+    <h3>ثالثًا: ضع حصنك على الشاشة الرئيسية</h3>
+    <p>عدّاد الأيام، والحصن الذي يكبر، وزر تذكير تضغطه وقت الضعف. افتحه، ثم اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».</p>
+    <p style="margin-top:18px"><a class="button" href="app/">افتح حصني</a></p>
+    <p class="note">على الآيفون لا توجد مراقبة للشاشة ولا إغلاق للتطبيقات، وملف الحماية يمكن حذفه من الإعدادات. يبقى تقييد مدة استخدام الجهاز فعّالًا ما دام الرمز عند غيرك.</p>
+  </section>
+
+  <section>
+    <h2>خصوصيتك</h2>
+    <ul class="points">
+      <li>لا حسابات ولا إعلانات ولا تتبّع.</li>
+      <li>صور الشاشة تُفحص داخل الهاتف، ولا تُحفظ ولا تُرسل.</li>
+      <li>سببك وأيامك محفوظة في هاتفك فقط.</li>
+      <li>أسماء المواقع غير المحجوبة تُسأل من خادم Cloudflare العائلي، كما يسألها هاتفك اليوم من شركة الإنترنت.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>ما لا يستطيعه</h2>
+    <ul class="points">
+      <li>لا يوجد تطبيق يستحيل تجاوزه. إعادة ضبط المصنع أو الوضع الآمن أو كمبيوتر موصول تتجاوز القفل.</li>
+      <li>فحص الصور يخطئ أحيانًا، فيفوّت صورة أو ينبّه على صورة عادية.</li>
+      <li>هو مُعين لك، والعزم منك والتوفيق من الله.</li>
+    </ul>
+  </section>
+  <footer>حِصن مجاني</footer>
+</main>
+<script>
+  // Android goes straight to the file; an iPhone goes to its steps. The other choice stays.
+  if (/Android/.test(navigator.userAgent)) {
+    const a = document.getElementById("get-android");
+    a.addEventListener("click", () => { const l = document.createElement("a"); l.href = "hisn.apk"; l.download = ""; l.click(); });
+  } else if (/iPhone|iPad/.test(navigator.userAgent)) {
+    const i = document.getElementById("get-iphone");
+    i.parentNode.prepend(i);
+  }
+</script>
+</body>
+</html>

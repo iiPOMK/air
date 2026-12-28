@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حِصن</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="حِصن">
+<link rel="apple-touch-icon" href="../img/icon.png">
+<link rel="icon" href="../img/icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="../style.css">
+<style>
+  body { max-width: 560px; margin: 0 auto; }
+  #scene { height: min(118vw, 60vh, 640px); background: center bottom / cover; color: #fff; text-align: center; padding-top: calc(env(safe-area-inset-top) + 36px); }
+  #days { font-size: 2.9rem; font-weight: 700; line-height: 1.4; text-shadow: 0 2px 12px #0008; }
+  #level { text-shadow: 0 1px 8px #000a; }
+  .sheet { position: relative; margin-top: -28px; background: var(--page); border-radius: 28px 28px 0 0; padding: 26px 22px calc(env(safe-area-inset-bottom) + 28px); }
+  .wide { display: block; width: 100%; }
+  progress { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 10px; margin-top: 28px; border: 0; border-radius: 5px; background: var(--line); overflow: hidden; }
+  progress::-webkit-progress-bar { background: var(--line); }
+  progress::-webkit-progress-value { background: var(--gold); border-radius: 5px; }
+  progress::-moz-progress-bar { background: var(--gold); }
+  .small { color: var(--muted); font-size: .85rem; }
+  .stats { display: flex; margin: 22px 0; }
+  .stats div { flex: 1; }
+  .stats b { display: block; font-size: 1.65rem; line-height: 1.4; }
+  label { display: block; font-weight: 700; margin: 18px 0 8px; }
+  textarea { width: 100%; min-height: 88px; border: 0; border-radius: 16px; background: var(--field); color: var(--ink); padding: 16px; font: inherit; resize: vertical; }
+  h1 { font-size: 1.7rem; margin-bottom: 8px; }
+  #cover { position: fixed; inset: 0; z-index: 2; background: #0a1628 center bottom / cover; color: #fff; text-align: center; padding: calc(env(safe-area-inset-top) + 48px) 26px calc(env(safe-area-inset-bottom) + 40px); display: flex; flex-direction: column; overflow: auto; }
+  #cover h2 { font-size: 2.2rem; }
+  #verse { font: 1.6rem/2.3 "Amiri Quran", serif; color: #fbeac2; margin-top: 14px; }
+  #source { color: #fbeac2; font-size: .85rem; }
+  #why { background: #040c1e80; border-radius: 20px; padding: 14px; margin-top: 16px; }
+  #why b { display: block; font-size: 1.1rem; }
+  #done { margin-top: auto; }
+  #done:disabled { background: #ffffffb3; }
+</style>
+</head>
+<body>
+<div id="scene"><div id="days"></div><div id="level"></div></div>
+<div class="sheet">
+  <form id="welcome">
+    <h1>ابنِ حصنك</h1>
+    <p>كل يوم تثبت فيه يرتفع حصنك حجرًا.</p>
+    <label for="first">لماذا بدأت؟</label>
+    <textarea id="first" placeholder="مثال: أريد أن أرضي ربي"></textarea>
+    <button class="button wide" style="margin-top:16px">ابدأ البناء</button>
+    <p class="small" style="margin-top:14px">أضف الصفحة إلى الشاشة الرئيسية أولًا، حتى لا يمسح Safari أيامك.</p>
+  </form>
+  <div id="home">
+    <button class="button wide" id="help">ذكّرني الآن</button>
+    <progress id="bar" max="1" aria-label="التقدم إلى المرحلة التالية"></progress>
+    <p class="small" id="next" style="margin-top:8px"></p>
+    <div class="stats">
+      <div><b id="resisted"></b><span class="small">مرة قاومت</span></div>
+      <div><b id="best"></b><span class="small">أطول ثبات</span></div>
+    </div>
+    <label for="reason">لماذا بدأت؟</label>
+    <textarea id="reason" placeholder="اكتب سببك هنا"></textarea>
+    <button class="button quiet wide" id="slipped" style="margin-top:14px">تعثّرتُ، أريد أن أبدأ من جديد</button>
+    <p class="small" style="text-align:center"><a href="../#iphone">خطوات حماية الآيفون</a></p>
+  </div>
+</div>
+<div id="cover" role="dialog" aria-modal="true" aria-labelledby="see" hidden>
+  <h2 id="see">الله يراك</h2>
+  <p>قم وتوضأ وصلِّ ركعتين.</p>
+  <p id="verse"></p>
+  <p id="source"></p>
+  <div id="why"><span class="small" style="color:inherit">بدأتَ لأنك قلت</span><b id="whytext"></b></div>
+  <button class="button white wide" id="done"></button>
+</div>
+<script src="verses.js"></script>
+<script>
+  const LEVELS = [0, 3, 7, 14, 30, 90], DAY = 86400000;
+  const NAMES = ["الأساس", "السور", "البوابة", "الأبراج", "القلعة", "القبة والرايات"];
+  const $ = id => document.getElementById(id);
+  let s = { start: 0, best: 0, resisted: 0, reason: "", turn: 0 };
+  try { s = { ...s, ...JSON.parse(localStorage.getItem("hisn")) }; } catch { /* starts fresh */ }
+  const save = () => localStorage.setItem("hisn", JSON.stringify(s));
+  const count = () => s.start ? Math.max(0, Math.floor((Date.now() - s.start) / DAY)) : 0;
+  function days(n, two) {
+    if (n === 1) return "يوم واحد";
+    if (n === 2) return two;
+    const r = n % 100;
+    return n + (r >= 3 && r <= 10 ? " أيام" : r < 3 ? " يوم" : " يومًا");
+  }
+  function render() {
+    const n = count(), h = new Date().getHours();
+    const level = LEVELS.filter(d => n >= d).length - 1;
+    const sky = h < 4 || h >= 20 ? "night" : h < 7 ? "fajr" : h < 16 ? "day" : "maghrib";
+    if (s.start && n > s.best) { s.best = n; save(); }
+    $("scene").style.backgroundImage = `url(../img/${sky}${s.start ? level : 5}.webp)`;
+    $("welcome").hidden = !!s.start;
+    $("home").hidden = !s.start;
+    $("days").textContent = !s.start ? "" : n ? days(n, "يومان") : "اليوم الأول";
+    $("level").textContent = s.start ? "مرحلة البناء: " + NAMES[level] : "";
+    const last = level === LEVELS.length - 1;
+    $("bar").value = last ? 1 : (n - LEVELS[level]) / (LEVELS[level + 1] - LEVELS[level]);
+    $("next").textContent = last ? "اكتمل حصنك. حافظ عليه."
+      : `التالي: ${NAMES[level + 1]}، بعد ${days(LEVELS[level + 1] - n, "يومين")}`;
+    $("resisted").textContent = s.resisted;
+    $("best").textContent = s.best;
+    if (document.activeElement !== $("reason")) $("reason").value = s.reason;
+  }
+  $("welcome").onsubmit = e => {
+    e.preventDefault();
+    s.reason = $("first").value.trim(); s.start = Date.now(); save(); render(); scrollTo(0, 0);
+  };
+  $("reason").oninput = e => { s.reason = e.target.value.trim(); save(); };
+  $("slipped").onclick = () => {
+    if (confirm("باب التوبة مفتوح.\nيبدأ عدّ الأيام من جديد، ويبقى أطول ثبات ومرات المقاومة محفوظين لك.")) {
+      s.start = Date.now(); save(); render(); scrollTo(0, 0);
+    }
+  };
+  let timer;
+  $("help").onclick = () => {
+    const [text, source] = VERSES[s.turn % VERSES.length];
+    $("cover").style.backgroundImage = `url(../img/view${s.turn % 6}.webp)`;
+    s.turn++; save();
+    $("verse").textContent = text;
+    $("source").textContent = source;
+    $("why").hidden = !s.reason;
+    $("whytext").textContent = s.reason;
+    $("cover").hidden = false;
+    let left = 20;
+    const tick = () => {
+      $("done").disabled = left > 0;
+      $("done").textContent = left > 0 ? `خذ نفسًا واستغفر… ${left}` : "أستغفر الله، قاومتها";
+      if (left-- <= 0) { clearInterval(timer); $("done").focus(); }
+    };
+    clearInterval(timer); tick(); timer = setInterval(tick, 1000);
+  };
+  $("done").onclick = () => { s.resisted++; save(); $("cover").hidden = true; render(); $("help").focus(); };
+  document.addEventListener("visibilitychange", () => document.hidden || render());
+  render();
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(() => {});
+</script>
+</body>
+</html>

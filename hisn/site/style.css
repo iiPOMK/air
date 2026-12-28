@@ -1,0 +1,29 @@
+@font-face { font-family: Alexandria; src: url(fonts/alexandria.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: Alexandria; src: url(fonts/alexandria_bold.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Amiri Quran"; src: url(fonts/amiri_quran.woff2) format("woff2"); font-display: swap; }
+:root {
+  --page: #fff; --field: #f0f3fa; --ink: #13203f; --muted: #566079; --accent: #23479a;
+  --on-accent: #fff; --gold: #a8690f; --warning: #a63a1e; --line: #dfe4f0;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0f1830; --field: #1b2747; --ink: #edf1fc; --muted: #a9b4cf; --accent: #a9c1ff;
+    --on-accent: #0f1830; --gold: #f0be62; --warning: #ffae94; --line: #2b3860;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 1.0625rem/1.75 Alexandria, sans-serif; }
+h1, h2, h3, p, ol, ul { margin: 0; }
+h1, h2, h3 { line-height: 1.35; text-wrap: balance; }
+a { color: var(--accent); }
+img { display: block; max-width: 100%; height: auto; }
+.button {
+  display: inline-block; min-height: 56px; padding: 14px 28px; border: 0; border-radius: 16px;
+  background: var(--accent); color: var(--on-accent); font: 700 1.0625rem/1.65 Alexandria, sans-serif;
+  text-align: center; text-decoration: none; cursor: pointer;
+}
+.button.white { background: #fff; color: #13203f; }
+.button.quiet { background: none; color: var(--accent); font-weight: 400; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 8px; }
+[hidden] { display: none !important; }

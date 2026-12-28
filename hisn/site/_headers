@@ -1,0 +1,8 @@
+/*
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex
+/hisn.mobileconfig
+  Content-Type: application/x-apple-aspen-config
+/hisn.apk
+  Content-Type: application/vnd.android.package-archive
+  Content-Disposition: attachment; filename="hisn.apk"

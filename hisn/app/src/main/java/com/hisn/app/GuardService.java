@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.content.res.Resources;
 import android.graphics.PixelFormat;
 import android.media.AudioManager;
 import android.net.Uri;
@@ -243,10 +244,30 @@ public class GuardService extends AccessibilityService {
     }
 
     /** Another user of the phone, or a computer connected to it, would not have Hisn's rules. */
-    private static boolean isDangerousPage(AccessibilityEvent event) {
+    private boolean isDangerousPage(AccessibilityEvent event) {
+        if (event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return false;
         String page = String.valueOf(event.getClassName());
-        return event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-            && (page.contains("UserSettings") || page.contains("DevelopmentSettings"));
+        if (page.contains("UserSettings") || page.contains("DevelopmentSettings")) return true;
+        // Opened from another page they have a class name that says nothing, but keep their title.
+        for (CharSequence title : event.getText()) {
+            if (title != null && isSettingsTitle(title.toString(), event.getPackageName().toString())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isSettingsTitle(String title, String pkg) {
+        try {
+            Resources r = getPackageManager().getResourcesForApplication(pkg);
+            for (String name : new String[] {"development_settings_title", "user_settings_title"}) {
+                int id = r.getIdentifier(name, "string", pkg);
+                if (id != 0 && title.equals(r.getString(id))) return true;
+            }
+        } catch (PackageManager.NameNotFoundException e) {
+            Log.w("Hisn", "No settings app " + pkg, e);
+        }
+        return false;
     }
 
     /** Looks at every window, because a settings page can also sit in half of a split screen. */
@@ -300,7 +321,8 @@ public class GuardService extends AccessibilityService {
     }
 
     private boolean isBrowser(String pkg) {
-        if (pkg == null || pkg.equals("com.google.android.googlequicksearchbox")) return true;
+        if (pkg == null) return false;
+        if (pkg.equals("com.google.android.googlequicksearchbox")) return true;
         Intent anySite = new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com/"))
             .addCategory(Intent.CATEGORY_BROWSABLE);
         for (ResolveInfo r : getPackageManager().queryIntentActivities(anySite, PackageManager.MATCH_ALL)) {

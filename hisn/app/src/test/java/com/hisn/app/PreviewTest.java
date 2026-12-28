@@ -151,4 +151,43 @@ public class PreviewTest {
         row("sheets", draw(pledge.view, 720, 1600), draw(a.delaySheet().view, 720, 1600),
             draw(lock.view, 720, 1600), draw(guard.view, 720, 1600));
     }
+
+    /** Pictures for the website, taken from the app itself. */
+    @Test
+    @Config(qualifiers = "ar-w360dp-h780dp-xhdpi")
+    public void website() throws Exception {
+        String[] skies = {"night", "fajr", "day", "maghrib"};
+        int[] hours = {22, 5, 12, 18};
+        for (int s = 0; s < 4; s++) {
+            for (int level = 0; level < 6; level++) {
+                Bitmap b = Bitmap.createBitmap(1080, 1290, Bitmap.Config.ARGB_8888);
+                new Scene().fortress(new Canvas(b), 1080, 1290, hours[s], level, level == 5 ? 1 : .5f);
+                save(b, "web-" + skies[s] + level);
+            }
+        }
+        for (int i = 0; i < Scene.VIEWS; i++) {
+            Bitmap b = Bitmap.createBitmap(900, 1950, Bitmap.Config.ARGB_8888);
+            new Scene().view(new Canvas(b), 900, 1950, i);
+            save(b, "web-view" + i);
+        }
+        Bitmap wide = Bitmap.createBitmap(1800, 1100, Bitmap.Config.ARGB_8888);
+        new Scene().fortress(new Canvas(wide), 1800, 1100, 18, 5, 1);
+        save(wide, "web-wide");
+
+        Application app = RuntimeEnvironment.getApplication();
+        Store store = new Store(app);
+        store.setWelcomed();
+        store.setReason("أريد أن أرضي ربي وأحفظ بيتي");
+        store.setEnabled(true);
+        store.lock();
+        HisnVpnService.running = true;
+        app.getSharedPreferences("hisn", 0).edit().putInt("resisted", 14).putLong("blocked", 23)
+            .putLong("streak_start", System.currentTimeMillis() - 34 * 86_400_000L - 5000).commit();
+        save(main(false, 1560), "web-shot-home");
+        Context themed = new ContextThemeWrapper(app, R.style.AppTheme);
+        store.nextView(6);
+        Cover c = new Cover(themed, store, Cover.Kind.SITE, () -> {}, null);
+        for (int t = 0; t < 30; t++) c.tick();
+        save(draw(c.view, 720, 1560), "web-shot-cover");
+    }
 }
