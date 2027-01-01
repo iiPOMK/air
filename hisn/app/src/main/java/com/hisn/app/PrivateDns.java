@@ -48,6 +48,23 @@ final class PrivateDns {
         return state;
     }
 
+    /**
+     * The family resolver is set, but no network reaches the internet with it: some networks block
+     * this kind of DNS, and the person must then be able to take it off.
+     */
+    static boolean unreachable(Context context) {
+        ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
+        boolean seen = false;
+        for (Network n : cm.getAllNetworks()) {
+            NetworkCapabilities c = cm.getNetworkCapabilities(n);
+            if (c == null || c.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+                || !c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) continue;
+            if (c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) return false;
+            seen = true;
+        }
+        return seen;
+    }
+
     static boolean on(Context context) {
         return state(context) == State.FAMILY;
     }

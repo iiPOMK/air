@@ -226,6 +226,10 @@ public class MainActivity extends Activity {
             status = R.string.status_can_stop;
             detail = getString(R.string.detail_can_stop);
             primary = R.string.keep_on;
+        } else if (PrivateDns.supported() && !store.usesDns()) {
+            status = R.string.status_switch;
+            detail = getString(R.string.detail_switch);
+            primary = R.string.switch_dns;
         } else if (store.locked()) {
             status = R.string.status_locked;
             detail = getString(R.string.detail_locked);
@@ -317,6 +321,8 @@ public class MainActivity extends Activity {
             turnOn();
         } else if (store.offTimer().state != OffTimer.State.NONE) {
             store.cancelOff();
+        } else if (PrivateDns.supported() && !store.usesDns()) {
+            turnOn();
         } else {
             for (Step s : steps()) {
                 if (!s.done) {

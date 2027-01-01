@@ -60,9 +60,9 @@ final class Scene {
         sky(sky, h);
         if (dark) {
             stars(7, h * .6f, 70);
-            crescent(w * .2f, h * .3f, 7 * u);
+            crescent(w * .14f, h * .43f, 6 * u);
         } else {
-            glow(sky == DAY ? w * .22f : w * .16f, sky == DAY ? h * .27f : h * .66f, 9 * u,
+            glow(sky == DAY ? w * .12f : w * .16f, sky == DAY ? h * .45f : h * .66f, 8 * u,
                 sky == DAY ? 0xfffff6d8 : 0xffffe2a0);
         }
         float ground = h * .83f;

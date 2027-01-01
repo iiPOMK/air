@@ -355,13 +355,15 @@ public class GuardService extends AccessibilityService {
     }
 
     /**
-     * The private DNS dialog stays closed while it is set to a family resolver, and while the VPN
-     * is the filter and there is none (a provider would go around it). When it is wrong, it must
-     * stay open so that it can be put right.
+     * The private DNS dialog stays closed while it filters, also in flight mode. It opens when it
+     * is wrong, so that it can be put right (repair() then asks for that), and when the family
+     * resolver cannot be reached. While the VPN is the filter, a provider would go around it.
      */
     private boolean guardsPrivateDns() {
         if (store.dnsDialogAllowed()) return false;
-        if (PrivateDns.on(this)) return true;
+        PrivateDns.State state = PrivateDns.state(this);
+        if (state == PrivateDns.State.FAMILY) return !PrivateDns.unreachable(this);
+        if (store.usesDns()) return state == PrivateDns.State.NO_NETWORK;
         return HisnVpnService.running && !MainActivity.hasStrictPrivateDns(this);
     }
 
