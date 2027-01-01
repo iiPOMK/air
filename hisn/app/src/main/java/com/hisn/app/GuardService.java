@@ -22,7 +22,10 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 import android.widget.Toast;
+import java.io.IOException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -38,6 +41,10 @@ public class GuardService extends AccessibilityService {
     /** The same for pictures, which nothing else hides in the meantime. */
     private static final long PICTURE_GRACE_MS = 6_000;
     private static final long CHECK_MS = 15_000;
+    private static final long ADDRESS_MS = 500;
+    /** View ids of the address bar in Chrome and its relatives, Samsung, Firefox, Opera and others. */
+    private static final String[] ADDRESS_BARS = {"url_bar", "location_bar_edit_text",
+        "mozac_browser_toolbar_url_view", "url_field", "omnibarTextInput"};
     /** A feed is closed when it shows this many indecent pictures within FEED_SPAN_MS. */
     private static final int FEED_LIMIT = 3;
     private static final long FEED_SPAN_MS = 10 * 60 * 1000L;
@@ -57,6 +64,9 @@ public class GuardService extends AccessibilityService {
     private static volatile GuardService instance;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Map<String, Boolean> browsers = new HashMap<>();
+    private volatile DomainFilter filter;
+    private long lastAddress;
     private Store store;
     private ScreenScanner scanner;
     private Cover cover;
@@ -90,6 +100,13 @@ public class GuardService extends AccessibilityService {
             scanner = new ScreenScanner(this, store, app -> handler.post(() -> onPicture(app)));
         }
         handler.postDelayed(this::check, CHECK_MS);
+        new Thread(() -> {
+            try {
+                filter = new DomainFilter(getAssets().open("blocklist.txt"));
+            } catch (IOException e) {
+                Log.e("Hisn", "No block list", e);
+            }
+        }).start();
     }
 
     @Override
@@ -197,8 +214,13 @@ public class GuardService extends AccessibilityService {
     }
 
     private void repair() {
-        if (!store.locked() || HisnVpnService.running || cover != null || inCall()) return;
-        if (VpnService.prepare(this) == null) {
+        store.adoptDns();
+        if (!store.locked() || cover != null || inCall()) return;
+        if (store.usesDns()) {
+            if (PrivateDns.state(this) != PrivateDns.State.OTHER) return;
+        } else if (HisnVpnService.running) {
+            return;
+        } else if (VpnService.prepare(this) == null) {
             try {
                 HisnVpnService.start(this);
                 return;
@@ -219,8 +241,10 @@ public class GuardService extends AccessibilityService {
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
         CharSequence name = event.getPackageName();
-        if (name == null || !store.locked()) return;
+        if (name == null) return;
         String pkg = name.toString();
+        if (!HisnVpnService.running && store.enabled() && !isSettings(pkg)) readAddress(pkg);
+        if (!store.locked()) return;
         boolean bypass = event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
             && BYPASS_APPS.contains(pkg);
         if (!bypass && !isSettings(pkg) && !pkg.equals("com.android.systemui")) return;
@@ -233,6 +257,36 @@ public class GuardService extends AccessibilityService {
             handler.postDelayed(() -> {
                 if (isDangerousWindowOpen()) performGlobalAction(GLOBAL_ACTION_HOME);
             }, 2 * STEP_MS);
+        }
+    }
+
+    /**
+     * Without the VPN nothing reports which site was refused, so the address bar of a browser is
+     * read here, on the phone, to close the page and show the reminder.
+     */
+    private void readAddress(String pkg) {
+        DomainFilter f = filter;
+        long now = SystemClock.elapsedRealtime();
+        if (f == null || cover != null || now < quietUntil || now - lastAddress < ADDRESS_MS
+            || !browsers.computeIfAbsent(pkg, this::isBrowser)) return;
+        lastAddress = now;
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return;
+        for (String id : ADDRESS_BARS) {
+            for (AccessibilityNodeInfo bar : root.findAccessibilityNodeInfosByViewId(pkg + ":id/" + id)) {
+                // While it is being typed in, it is not yet a site that was opened.
+                String host = bar.isFocused() ? null : DomainFilter.addressHost(bar.getText());
+                if (host == null) continue;
+                f.setCustom(store.custom());
+                if (f.isAttempt(host) && f.decide(host).equals(DomainFilter.BLOCK)) {
+                    store.countBlocked();
+                    onSiteOpened();
+                } else if (f.isUnsafeSearch(host)) {
+                    quietUntil = now + 2 * STEP_MS;
+                    performGlobalAction(GLOBAL_ACTION_BACK);
+                }
+                return;
+            }
         }
     }
 
@@ -290,9 +344,7 @@ public class GuardService extends AccessibilityService {
         if (!isSettings(pkg)) return false;
         // Disconnecting this VPN, or letting another one replace it.
         if (pkg.contains("vpndialogs")) return HisnVpnService.running;
-        // A named private DNS provider would go around the filter.
-        if (has(root, pkg + ":id/private_dns_mode_provider")
-            && !MainActivity.hasStrictPrivateDns(this)) return true;
+        if (has(root, pkg + ":id/private_dns_mode_provider") && guardsPrivateDns()) return true;
         for (AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByText(name)) {
             CharSequence t = n.getText() != null ? n.getText() : n.getContentDescription();
             // "Use Hisn", "Stop Hisn?" and a bare title mean the page is about Hisn; a clickable
@@ -300,6 +352,17 @@ public class GuardService extends AccessibilityService {
             if (t != null && (!t.toString().trim().equals(name) || !isInRow(n))) return true;
         }
         return false;
+    }
+
+    /**
+     * The private DNS dialog stays closed while it is set to a family resolver, and while the VPN
+     * is the filter and there is none (a provider would go around it). When it is wrong, it must
+     * stay open so that it can be put right.
+     */
+    private boolean guardsPrivateDns() {
+        if (store.dnsDialogAllowed()) return false;
+        if (PrivateDns.on(this)) return true;
+        return HisnVpnService.running && !MainActivity.hasStrictPrivateDns(this);
     }
 
     private static boolean has(AccessibilityNodeInfo root, String id) {

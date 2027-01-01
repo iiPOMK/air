@@ -94,6 +94,17 @@ final class DomainFilter {
         return FORWARD;
     }
 
+    /** A search engine that cannot be held to safe search. */
+    boolean isUnsafeSearch(String host) {
+        return matches(UNSAFE_SEARCH, host.toLowerCase(Locale.ROOT));
+    }
+
+    /** The host in what a browser's address bar shows, or null if it shows something else. */
+    static String addressHost(CharSequence shown) {
+        String s = shown == null ? "" : shown.toString().trim();
+        return s.isEmpty() || s.contains(" ") ? null : normalize(s);
+    }
+
     /** Whether a blocked name suggests that a person opened the site, not that a page embeds it. */
     boolean isAttempt(String rawHost) {
         String host = rawHost.toLowerCase(Locale.ROOT);

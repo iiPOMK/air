@@ -7,6 +7,7 @@ import android.content.Intent;
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (new Store(context).enabled()) HisnVpnService.start(context);
+        Store store = new Store(context);
+        if (store.enabled() && !store.usesDns()) HisnVpnService.start(context);
     }
 }

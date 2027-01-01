@@ -84,6 +84,17 @@ public class DomainFilterTest {
     }
 
     @Test
+    public void readsWhatTheAddressBarShows() {
+        assertEquals("pornhub.com", DomainFilter.addressHost("www.pornhub.com/view?x=1"));
+        assertEquals("m.site.xxx", DomainFilter.addressHost("https://m.site.xxx/a"));
+        assertEquals(null, DomainFilter.addressHost("Search or type web address"));
+        assertEquals(null, DomainFilter.addressHost(null));
+        assertTrue(PrivateDns.isFamily("Adult-Filter-DNS.cleanbrowsing.org."));
+        assertFalse(PrivateDns.isFamily("dns.google"));
+        assertFalse(PrivateDns.isFamily(null));
+    }
+
+    @Test
     public void normalizesInput() {
         assertEquals("example.com", DomainFilter.normalize(" https://www.Example.com:443/a?b "));
         assertEquals("a.example.com", DomainFilter.normalize("a.example.com"));

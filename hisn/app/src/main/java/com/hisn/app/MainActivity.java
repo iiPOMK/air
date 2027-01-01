@@ -5,6 +5,8 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.app.admin.DevicePolicyManager;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -157,18 +159,18 @@ public class MainActivity extends Activity {
     // ---- drawing the state ----------------------------------------------------------------
 
     private boolean active() {
-        return store.enabled() && HisnVpnService.running;
+        return store.enabled() && (store.usesDns() ? PrivateDns.on(this) : HisnVpnService.running);
     }
 
     private List<Step> steps() {
         List<Step> steps = new ArrayList<>();
         steps.add(new Step(R.id.step_vpn, R.string.step_vpn, R.string.step_vpn_detail,
-            active(), this::turnOn));
+            PrivateDns.supported() ? store.usesDns() && PrivateDns.on(this) : active(), this::turnOn));
         steps.add(new Step(R.id.step_guard, R.string.step_guard, R.string.step_guard_detail,
             GuardService.active(), this::enableGuard));
         steps.add(new Step(R.id.step_admin, R.string.step_admin, R.string.step_admin_detail,
             isAdmin(), this::requestAdmin));
-        if (Build.VERSION.SDK_INT >= 29) { // older versions cannot tell whether it is on
+        if (!PrivateDns.supported() && Build.VERSION.SDK_INT >= 29) { // older versions cannot tell whether it is on
             steps.add(new Step(R.id.step_always_on, R.string.step_always_on,
                 R.string.step_always_on_detail, HisnVpnService.alwaysOn,
                 () -> open(new Intent(Settings.ACTION_VPN_SETTINGS))));
@@ -180,6 +182,7 @@ public class MainActivity extends Activity {
 
     private void render() {
         if (findViewById(R.id.home) == null) return;
+        store.adoptDns();
         List<Step> steps = steps();
         if (onProtection) renderProtection(steps);
         else renderHome(steps);
@@ -209,7 +212,7 @@ public class MainActivity extends Activity {
             status = R.string.status_off;
             detail = getString(R.string.detail_off);
             primary = R.string.turn_on;
-        } else if (!HisnVpnService.running) {
+        } else if (!active()) {
             status = R.string.status_broken;
             detail = getString(R.string.detail_broken);
             primary = R.string.repair;
@@ -262,7 +265,7 @@ public class MainActivity extends Activity {
         text(R.id.steps_detail, getString(R.string.steps_detail));
 
         show(R.id.warning_dns, false);
-        if (hasStrictPrivateDns(this)) {
+        if (hasStrictPrivateDns(this) && !PrivateDns.on(this)) {
             row(R.id.warning_dns, R.drawable.state_warning, getString(R.string.warning_dns),
                 getString(R.string.warning_dns_detail),
                 () -> open(new Intent(Settings.ACTION_WIRELESS_SETTINGS)));
@@ -326,6 +329,10 @@ public class MainActivity extends Activity {
     }
 
     private void turnOn() {
+        if (PrivateDns.supported()) {
+            dnsSheet().show();
+            return;
+        }
         Intent consent = VpnService.prepare(this);
         if (consent == null) startProtection();
         else startActivityForResult(consent, REQUEST_VPN);
@@ -345,6 +352,19 @@ public class MainActivity extends Activity {
                 != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 2);
         }
+    }
+
+    /** Only the person can set Android's private DNS: copy the name and take them there. */
+    Sheet dnsSheet() {
+        return new Sheet(this, getString(R.string.dns_title), getString(R.string.dns_text, PrivateDns.HOST))
+            .primary(getString(R.string.dns_open), () -> {
+                getSystemService(ClipboardManager.class)
+                    .setPrimaryClip(ClipData.newPlainText("DNS", PrivateDns.HOST));
+                store.wantDns();
+                toast(R.string.dns_copied);
+                open(new Intent(Settings.ACTION_WIRELESS_SETTINGS));
+                return true;
+            });
     }
 
     private void enableGuard() {
@@ -414,8 +434,15 @@ public class MainActivity extends Activity {
         String[] sentences = getResources().getStringArray(R.array.pledge);
         if (index == sentences.length) {
             store.setEnabled(false);
-            HisnVpnService.send(this, HisnVpnService.ACTION_STOP);
+            if (HisnVpnService.running) HisnVpnService.send(this, HisnVpnService.ACTION_STOP);
             render();
+            if (PrivateDns.on(this)) { // Hisn cannot change the setting back itself
+                new Sheet(this, getString(R.string.dns_off_title), getString(R.string.dns_off_text))
+                    .primary(getString(R.string.dns_off_open), () -> {
+                        open(new Intent(Settings.ACTION_WIRELESS_SETTINGS));
+                        return true;
+                    }).show();
+            }
             return;
         }
         Sheet s = pledgeSheet(index, sentences);

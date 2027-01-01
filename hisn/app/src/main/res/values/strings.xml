@@ -26,7 +26,7 @@
     <string name="status_waiting">طلب الإيقاف قيد الانتظار</string>
     <string name="status_can_stop">انتهت مدة الانتظار</string>
     <string name="detail_off">شغّلها لتُحجب المواقع الإباحية في كل تطبيقات الهاتف.</string>
-    <string name="detail_broken">أوقفها تطبيق VPN آخر أو إعدادات الهاتف.</string>
+    <string name="detail_broken">تغيّر «DNS الخاص» أو أُوقفت من إعدادات الهاتف.</string>
     <string name="detail_partial">الخطوة التالية: %1$s.</string>
     <string name="detail_ready">أقفل الحصن حتى لا تُوقَف الحماية في لحظة ضعف.</string>
     <string name="detail_locked">لا يمكن إيقاف الحماية إلا بالانتظار ثم كتابة التعهد.</string>
@@ -61,7 +61,14 @@
     <string name="steps_complete">كل الخطوات مكتملة</string>
     <string name="steps_detail">كل خطوة تسد طريقًا للالتفاف على الحماية.</string>
     <string name="step_vpn">حجب المواقع</string>
-    <string name="step_vpn_detail">يحجب المواقع الإباحية ويفرض البحث الآمن. يظهر في هاتفك كاتصال VPN، لكنه لا يخرج منه.</string>
+    <string name="step_vpn_detail">يحجب المواقع الإباحية في كل التطبيقات بدون VPN، فلا تتأثر التطبيقات الحكومية والبنكية.</string>
+    <string name="dns_title">الحجب بدون VPN</string>
+    <string name="dns_text">نستخدم خاصية «DNS الخاص» الموجودة في هاتفك. اضغط الزر، وبعدها:\n\n1. افتح «DNS الخاص». في سامسونج: الاتصالات، ثم المزيد من إعدادات الاتصال.\n2. اختر «اسم مضيف مزوّد DNS الخاص».\n3. الصق العنوان واضغط حفظ:\n%1$s\n4. ارجع إلى حِصن.</string>
+    <string name="dns_open">انسخ العنوان وافتح الإعدادات</string>
+    <string name="dns_copied">نُسخ العنوان. افتح «DNS الخاص» والصقه.</string>
+    <string name="dns_off_title">بقي أمر واحد</string>
+    <string name="dns_off_text">أوقف حِصن حراسته. لإيقاف الحجب نفسه اجعل «DNS الخاص» على «تلقائي».</string>
+    <string name="dns_off_open">افتح الإعدادات</string>
     <string name="step_guard">التذكير والحراسة</string>
     <string name="step_guard_detail">يغلق المتصفح عند فتح موقع إباحي، ويعرض التذكير، ويحرس الإعدادات.</string>
     <string name="step_admin">منع الحذف</string>
@@ -91,25 +98,25 @@
     </string-array>
     <string name="custom">مواقع تحجبها أنت</string>
     <string name="custom_none">أضف أي موقع يُضعفك.</string>
-    <string name="custom_text">يُحجب الموقع مع كل صفحاته وتطبيقه غالبًا. لا يمكن إزالته والحماية تعمل.</string>
+    <string name="custom_text">يُغلق الموقع مع كل صفحاته إذا فُتح في المتصفح. لا يمكن إزالته والحماية تعمل.</string>
     <string name="custom_hint">مثال: x.com</string>
     <string name="custom_add">احجب الموقع</string>
     <string name="custom_bad">اكتب عنوان موقع صحيحًا، مثل example.com</string>
     <string name="custom_remove">إزالة %1$s</string>
     <string name="privacy_title">خصوصيتك</string>
-    <string name="privacy">لا حسابات ولا إعلانات ولا تتبّع. لا يسجّل حِصن المواقع التي تزورها، ولا يقرأ نصوصًا غير صفحات إعدادات الهاتف. أسماء المواقع غير المحجوبة تُسأل من خادم Cloudflare العائلي.</string>
+    <string name="privacy">لا حسابات ولا إعلانات ولا تتبّع. لا يسجّل حِصن المواقع التي تزورها. يقرأ داخل الهاتف عنوان الموقع في المتصفح وصفحات الإعدادات فقط. أسماء المواقع تُسأل من خادم الحجب العائلي CleanBrowsing.</string>
     <string name="request_off">أريد إيقاف الحماية</string>
 
     <!-- Sheets -->
     <string name="cancel">إلغاء</string>
     <string name="close">إغلاق</string>
     <string name="save">احفظ</string>
-    <string name="guard_text">سيطلب حِصن إذن «إمكانية الوصول». يستخدمه لأربعة أمور فقط:\n\n• معرفة التطبيق المفتوح وإغلاقه عند فتح موقع إباحي\n• عرض شاشة التذكير\n• فحص صور الشاشة داخل الهاتف، دون حفظ أو إرسال\n• الخروج من صفحات الإعدادات التي توقف الحماية بعد القفل\n\nاختر حِصن من القائمة ثم فعّله.</string>
+    <string name="guard_text">سيطلب حِصن إذن «إمكانية الوصول». يستخدمه لأربعة أمور فقط:\n\n• قراءة عنوان الموقع في المتصفح، وإغلاقه إن كان إباحيًا\n• عرض شاشة التذكير\n• فحص صور الشاشة داخل الهاتف، دون حفظ أو إرسال\n• الخروج من صفحات الإعدادات التي توقف الحماية بعد القفل\n\nاختر حِصن من القائمة ثم فعّله.</string>
     <string name="guard_restricted">إذا ظهر «إعداد محظور»: افتح معلومات التطبيق، ثم ⋮ في الأعلى، ثم «السماح بالإعدادات المحظورة».</string>
     <string name="guard_open">أوافق، افتح الإعدادات</string>
     <string name="open_app_info">معلومات التطبيق</string>
     <string name="lock_needs">أكمل أولًا: حجب المواقع، والتذكير والحراسة، ومنع الحذف.</string>
-    <string name="lock_text">بعد القفل لا يمكنك حذف حِصن، ولا إيقافه من الإعدادات، ولا تشغيل VPN آخر، ولا فتح خيارات المطوّر أو المستخدمين.\n\nالطريق الوحيد للخروج: طلب الإيقاف من التطبيق، ثم انتظار %1$s، ثم كتابة خمس جمل بيدك.\n\nجرّب التطبيق يومًا أو يومين قبل القفل.</string>
+    <string name="lock_text">بعد القفل لا يمكنك حذف حِصن، ولا إيقافه من الإعدادات، ولا تغيير «DNS الخاص»، ولا فتح خيارات المطوّر أو المستخدمين.\n\nالطريق الوحيد للخروج: طلب الإيقاف من التطبيق، ثم انتظار %1$s، ثم كتابة خمس جمل بيدك.\n\nجرّب التطبيق يومًا أو يومين قبل القفل.</string>
     <string name="lock_confirm">أوافق، أقفل الحصن</string>
     <string name="off_title">إيقاف الحماية</string>
     <string name="off_text">تنتظر %1$s والحجب يعمل. فتح موقع إباحي يعيد المدة من أولها. بعدها تكتب خمس جمل بيدك.</string>
@@ -143,7 +150,7 @@
     <string name="false_alarm">هذا إنذار خاطئ</string>
 
     <!-- Outside the app -->
-    <string name="guard_description">يغلق المتصفح عند فتح موقع إباحي ويعرض تذكيرًا، ويفحص صور الشاشة داخل الهاتف دون حفظها أو إرسالها، ويحرس صفحات الإعدادات بعد القفل.</string>
+    <string name="guard_description">يقرأ عنوان الموقع في المتصفح ليغلقه إن كان إباحيًا ويعرض تذكيرًا، ويفحص صور الشاشة داخل الهاتف دون حفظها أو إرسالها، ويحرس صفحات الإعدادات بعد القفل.</string>
     <string name="guarded">الحصن مقفل. لإيقاف الحماية افتح التطبيق واطلب ذلك.</string>
     <string name="guarded_app">الحصن مقفل، وهذا التطبيق يتجاوز الحماية.</string>
     <string name="admin_why">يمنع حذف حِصن قبل إلغاء هذا الإذن، ولا يعطيه أي صلاحية أخرى.</string>

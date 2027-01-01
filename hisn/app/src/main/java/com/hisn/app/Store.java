@@ -31,7 +31,7 @@ final class Store {
         if (on && !prefs.contains("streak_start")) {
             e.putLong("streak_start", System.currentTimeMillis());
         }
-        if (!on) e.putBoolean("locked", false);
+        if (!on) e.putBoolean("locked", false).remove("uses_dns").remove("wants_dns");
         e.apply();
         if (!on) {
             endStreak();
@@ -143,6 +143,37 @@ final class Store {
 
     private static long today() {
         return java.time.LocalDate.now().toEpochDay();
+    }
+
+    /** Whether protection is the private DNS one, without a VPN. */
+    boolean usesDns() {
+        return prefs.getBoolean("uses_dns", false);
+    }
+
+    /** The person asked for it: turn on as soon as the setting is seen. */
+    void wantDns() {
+        prefs.edit().putBoolean("wants_dns", true)
+            .putLong("dns_dialog_until", SystemClock.elapsedRealtime() + 3 * 60 * 1000).apply();
+    }
+
+    /** A few minutes in which the private DNS dialog stays open although a VPN is still running. */
+    boolean dnsDialogAllowed() {
+        long left = prefs.getLong("dns_dialog_until", 0) - SystemClock.elapsedRealtime();
+        return left > 0 && left <= 3 * 60 * 1000;
+    }
+
+    /**
+     * Notices that the private DNS now filters. Protection then counts as on, and a VPN that is
+     * still running from before is no longer needed.
+     */
+    void adoptDns() {
+        if (!PrivateDns.on(context) || !(enabled() || prefs.getBoolean("wants_dns", false))) return;
+        if (!usesDns()) {
+            setEnabled(true);
+            resumed();
+            prefs.edit().putBoolean("uses_dns", true).remove("wants_dns").apply();
+        }
+        if (HisnVpnService.running) HisnVpnService.send(context, HisnVpnService.ACTION_STOP);
     }
 
     void interrupted() {

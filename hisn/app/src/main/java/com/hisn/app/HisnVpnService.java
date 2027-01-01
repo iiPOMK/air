@@ -111,6 +111,10 @@ public class HisnVpnService extends VpnService {
             return START_NOT_STICKY;
         }
         showForeground();
+        if (PrivateDns.on(this)) { // the phone filters by itself; a VPN only upsets other apps
+            shutDown();
+            return START_NOT_STICKY;
+        }
         if (tun == null && !startFiltering()) {
             shutDown();
             alertStopped();

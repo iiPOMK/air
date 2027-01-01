@@ -7,6 +7,11 @@ decision to turn blocking off a slow one. Android 8 or later. Arabic interface.
 
 - `HisnVpnService` runs a VPN that stays on the phone and receives only DNS queries. Other traffic
   is not routed through it.
+- From Android 9 on no VPN is used (government and bank apps refuse to run beside one): the person
+  sets Android's Private DNS to `adult-filter-dns.cleanbrowsing.org` (`PrivateDns`), and
+  `GuardService` reads the browser's address bar, on the phone, to close a listed site and remind.
+  The sites added by hand are then blocked in browsers only. `HisnVpnService` remains for Android 8
+  and for phones that have not switched yet.
 - `DomainFilter` answers "no such site" for the bundled list (47,000+ domains with all their
   subdomains), adult TLDs, a few keywords, the user's own additions, and encrypted-DNS servers that
   would bypass the filter. It forces safe search on Google, Bing, DuckDuckGo and Yandex,
